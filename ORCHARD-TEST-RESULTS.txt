@@ -1,0 +1,10 @@
+Static tests passed in Linux:
+- Translation XML/format verification (including new Korean and English strings).
+- 4 logo generation tests (new launcher vectors, original upstream documentation assets).
+- 3 upstream device options tests.
+- 4 custom Orchard source consistency tests (package, JNI symbols, Mac-first selection, refresh resources, update route).
+- 5 upstream APK version tests (simulated SDK linking).
+- 2 upstream APK classpath tests.
+- BUILD-ORCHARD.sh shell syntax.
+Host preflight: Linux, no Xcode, no javac, no CMake/Ninja, no Rustup.
+Not tested: full APK compilation, installation, native Apple guest startup, Metal/Vulkan on Galaxy, DeX, cameras and audio, actual guest FPS.

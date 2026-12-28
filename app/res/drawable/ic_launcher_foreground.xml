@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orchard Native original chip motif -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <path android:strokeColor="#56D7F6" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M32,29L76,29Q79,29 79,32L79,76Q79,79 76,79L32,79Q29,79 29,76L29,32Q29,29 32,29Z M39,21L39,29 M54,21L54,29 M69,21L69,29 M39,79L39,87 M54,79L54,87 M69,79L69,87 M21,39L29,39 M21,54L29,54 M21,69L29,69 M79,39L87,39 M79,54L87,54 M79,69L87,69"/>
+  <path android:fillColor="#56D7F6" android:fillType="evenOdd" android:pathData="M42,42L66,42L66,66L42,66Z M49,49L59,49L59,59L49,59Z"/>
+</vector>

@@ -1,0 +1,43 @@
+# Orchard Native 0.1.0 (소스 개발판)
+
+사용자가 제공한 iDroid-main 소스 기반 GPL-3.0-or-later 독립 포크입니다.
+원본 프로젝트: https://github.com/tiann/iDroid
+원본 설명 및 라이선스: UPSTREAM-README.md, LICENSE, TRADEMARKS.md.
+원본의 ikernel, GPU 변환, Android 하드웨어 연결 코드를 유지했습니다.
+Apple firmware, 앱, ROM, 인증 키는 이 패키지에 넣지 않았습니다.
+Apple 소프트웨어의 사용은 Apple 라이선스와 관련 법률에 따릅니다.
+
+## 변경 사항
+- 독립 앱 ID dev.orchardnative.panel, JNI 및 Android 구성 일치, 원본 앱과 별도 설치.
+- 처음 선택 macOS, 설정에서 iOS/iPadOS 등 다른 시스템을 직접 선택할 수 있음.
+- 기존 자동/60/30 Hz에 120/90 Hz 상한 선택 추가. 화면과 GPU 실제 능력 및
+  전력 제한을 따르며 90/120 FPS 실측이나 보장은 아님.
+- 기존 GPU Metal→Vulkan, 터치/입력/스피커/카메라/DeX 경로 유지.
+  OS 및 기기별 지원 범위는 원본의 KNOWN-ISSUES.md 참고.
+- 자체 이름과 칩 아이콘, 부팅 화면, 한국어/영어 옵션.
+- 원본 APK가 포크를 덮거나 잘못된 업데이트로 안내하지 않도록 독립 패키지 사용.
+
+## APK 빌드
+이 ZIP은 **소스 개발판**입니다. 완성 APK나 펌웨어가 아닙니다.
+Mac의 Xcode 27 SDK에서 guest 실행 파일과 Metal 번들을 빌드한 후 Android 빌드
+호스트에서 네이티브 엔진, Vulkan 라이브러리 및 APK를 빌드해야 합니다.
+공식 upstream docs/building.md와 .github/workflows/apk.yml을 참고하십시오.
+필요한 도구: macOS+Xcode 27, Android SDK 37 및 NDK 29, JDK, CMake/Ninja,
+Go, Python, Rust, Mesa/LLVM 빌드 의존성. Windows에서는 Android 단계에 WSL2
+Linux를 사용할 수 있으나 Xcode 단계는 Mac이 필요합니다.
+
+1. macOS 동일 소스에서: bash BUILD-ORCHARD.sh guest
+2. 생성된 build/ios/orchard-guest.tar를 동일 소스의 Android 빌드 호스트에 복사.
+3. 환경변수 ANDROID_HOME, ANDROID_NDK 설정 후:
+   bash BUILD-ORCHARD.sh android
+4. 결과: build/apk/OrchardNative-0.1.0.apk
+   자신의 서명키로 설치하고, 향후 버전에도 같은 키를 보관하세요.
+   최초부터 원본 iDroid APK를 덮어쓸 수 없으며 별개 앱입니다.
+
+빌드 단계는 원본 공개 빌드 프로세스를 바탕으로 작성했지만 이 환경에서는 Xcode
+및 Android SDK 37/NDK 29가 없어 전체 소스 컴파일/기기 부팅을 검증하지 못했습니다.
+macOS 설치, GPU 및 DeX, 카메라, 소리, 60+ FPS는 실제 기기에서 별도 검증 필요합니다.
+
+공식 원본 앱(포크 아님): https://github.com/tiann/iDroid/releases/latest
+공식 기기 조건(ARM64 LSE, 커널, GPU 등): https://idroid.run/devices/
+공식 macOS(실험 단계) 기능 설명: https://idroid.run/docs/macos/
