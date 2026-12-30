@@ -1,0 +1,34 @@
+name: Verify Orchard 0.4 build 4 phone UI
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  phone-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: OrchardNative-0.4.0-build-4
+          path: ci-apk
+          run-id: 52750963481
+          github-token: ${{ github.token }}
+      - name: Test keypad, Android call confirmation, mobile route and level meter on Android 15
+        run: |
+          (cd ci-apk && sha256sum -c *.apk.sha256)
+          cp ci-apk/OrchardNative-0.4.0-build-4.apk test.apk
+          echo "104a32b1e0936f172d855a484ff285b8001125d151108c96a16230e520eb0310  test.apk" | sha256sum -c -
+          bash tests/orchard/android_smoke.sh phone
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-test-screen
+          path: |
+            phone.png
+            phone-cellular.png
+          retention-days: 3
+          if-no-files-found: ignore

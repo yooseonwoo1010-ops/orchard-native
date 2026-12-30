@@ -391,6 +391,7 @@ jobs:
 
   phone-check:
     needs: build
+    if: "!cancelled() && needs.build.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
