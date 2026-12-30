@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
         boolean show = !small && getSharedPreferences("panel", MODE_PRIVATE)
                 .getBoolean(GuestHomeBar.PREF, true);
         if (!show) guestHomeBar.cancel();
+        guestHomeBar.refreshMic();
         guestHomeBar.setVisibility(show ? View.VISIBLE : View.GONE);
         getWindow().getDecorView().requestApplyInsets();
     }
@@ -1328,6 +1329,34 @@ public class MainActivity extends Activity {
                 || (macControls != null && (macControls.isBarOpen() || macControls.isBlackedOut()));
         performance.sync(hidden);
     }
+    void toggleGuestMic() {
+        if (!phone || isFinishing()) return;
+        if (MicLink.enabled(this)) {
+            setGuestMic(false);
+            return;
+        }
+        Dialogs.builder(this).setTitle(R.string.orchard_mic_on)
+                .setMessage(R.string.orchard_mic_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED) setGuestMic(true);
+                    else MicLink.toggle(this, true);
+                }).show();
+    }
+
+    private void setGuestMic(boolean on) {
+        if (mic != null && !on) mic.focus(false);
+        MicLink.toggle(this, on);
+        boolean available = on && MicLink.available(this);
+        if (on && !available) MicLink.toggle(this, false);
+        syncMic(resumed && hasWindowFocus() && !isInPictureInPictureMode());
+        if (guestHomeBar != null) guestHomeBar.refreshMic();
+        android.widget.Toast.makeText(this, !on ? R.string.orchard_mic_disabled
+                : available ? R.string.orchard_mic_active : R.string.orchard_mic_unavailable,
+                android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     private void syncMic(boolean focused) {
         if (!guestBooted) return;
         if (MicLink.available(this)) {
@@ -1457,6 +1486,7 @@ public class MainActivity extends Activity {
         syncGuestDisplay();
         syncDisplayRefreshRate();
         syncGuestHomeBar(isInPictureInPictureMode());
+        if (phone && guestBooted && !isInPictureInPictureMode()) CellularLink.start(this);
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         syncMic(hasWindowFocus() && !isInPictureInPictureMode());
         if (mac && panel != null) panel.reloadMacPrefs();
@@ -1779,7 +1809,15 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
-        if (request == CameraLink.REQUEST && camera != null)
+        if (request == MicLink.REQUEST && phone) {
+            if (results.length != 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                setGuestMic(true);
+            else {
+                MicLink.toggle(this, false);
+                if (guestHomeBar != null) guestHomeBar.refreshMic();
+                android.widget.Toast.makeText(this,R.string.mic_denied,android.widget.Toast.LENGTH_LONG).show();
+            }
+        } else if (request == CameraLink.REQUEST && camera != null)
             camera.permissionResult(results.length != 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
         else if (request == LocationLink.REQUEST) {
             Device cur = Device.current(this);

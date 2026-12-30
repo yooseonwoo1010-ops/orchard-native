@@ -1327,6 +1327,9 @@ public final class SettingsActivity extends Activity {
                             "wide angle lens ultrawide 广角 超广角 镜头", Page.HARDWARE,
                             R.drawable.ic_ui_home_hardware, blue);
                 }
+                indexSetting(R.string.orchard_phone,
+                        "phone dial keypad microphone test 전화 통화 마이크 테스트", Page.HARDWARE,
+                        R.drawable.ic_ui_home_hardware, blue);
                 indexSetting(R.string.mic_input,
                         "microphone audio input 麦克风 录音 语音", Page.HARDWARE,
                         R.drawable.ic_ui_home_hardware, blue);
@@ -2447,6 +2450,8 @@ public final class SettingsActivity extends Activity {
                 ui.switchRow(g, getString(R.string.camera_wide), getString(R.string.camera_wide_detail),
                         prefs.getBoolean(CameraLink.PREFER_WIDE, false),
                         (button, checked) -> prefs.edit().putBoolean(CameraLink.PREFER_WIDE, checked).apply());
+            row(g, getString(R.string.orchard_phone), getString(R.string.orchard_phone_detail),
+                    v -> PhoneActivity.open(this));
             boolean optedIn = MicLink.optedIn(this);
             micEnabled = MicLink.enabled(this);
             ui.switchRow(g, getString(R.string.mic_input),

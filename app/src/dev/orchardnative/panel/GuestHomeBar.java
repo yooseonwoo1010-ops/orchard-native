@@ -17,6 +17,7 @@ final class GuestHomeBar extends LinearLayout {
     static final String PREF = "orchard-home-strip";
     private final HomeBarGesture gesture;
     private final FrameLayout target;
+    private final ImageButton mic;
     private final Runnable held = () -> fireHold();
 
     GuestHomeBar(MainActivity host, PanelView panel) {
@@ -26,9 +27,12 @@ final class GuestHomeBar extends LinearLayout {
         setGravity(Gravity.CENTER);
         setMotionEventSplittingEnabled(false);
         gesture = new HomeBarGesture(ViewConfiguration.get(host).getScaledTouchSlop());
+        ImageButton phone = icon(R.drawable.orchard_handset, R.string.orchard_phone);
+        phone.setOnClickListener(v -> PhoneActivity.open(host));
+        addView(phone, new LayoutParams(dp(48), dp(48)));
         ImageButton recent = icon(R.drawable.ic_tray_switcher, R.string.nav_switcher);
         recent.setOnClickListener(v -> panel.appSwitcher());
-        addView(recent, new LayoutParams(dp(52), dp(48)));
+        addView(recent, new LayoutParams(dp(48), dp(48)));
 
         target = new FrameLayout(host);
         target.setContentDescription(host.getString(R.string.orchard_home_action));
@@ -42,13 +46,36 @@ final class GuestHomeBar extends LinearLayout {
         target.addView(pill, new FrameLayout.LayoutParams(dp(102), dp(5), Gravity.CENTER));
         target.setOnTouchListener(this::touch);
         addView(target, new LayoutParams(dp(144), dp(48)));
+        mic = icon(R.drawable.orchard_mic_muted, R.string.orchard_mic_on);
+        mic.setOnClickListener(v -> host.toggleGuestMic());
+        refreshMic();
+        addView(mic, new LayoutParams(dp(48), dp(48)));
 
         ImageButton gear = icon(R.drawable.ic_shortcut_settings, R.string.orchard_open_settings);
         gear.setOnClickListener(v -> {
             host.unpinIfPinned();
             host.startActivity(new Intent(host, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         });
-        addView(gear, new LayoutParams(dp(52), dp(48)));
+        addView(gear, new LayoutParams(dp(48), dp(48)));
+    }
+
+    void refreshMic() {
+        boolean enabled=MicLink.enabled(getContext());
+        mic.setImageResource(enabled?R.drawable.orchard_mic:R.drawable.orchard_mic_muted);
+        mic.setContentDescription(getResources().getString(enabled?R.string.orchard_mic_off:R.string.orchard_mic_on));
+        mic.setTooltipText(mic.getContentDescription());
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int width=MeasureSpec.getSize(widthSpec);
+        int button=Math.min(dp(48),Math.max(1,width/5));
+        int middle=Math.min(dp(144),Math.max(1,width-4*button));
+        for(int i=0;i<getChildCount();i++) {
+            View child=getChildAt(i);
+            child.getLayoutParams().width=child==target?middle:button;
+        }
+        target.getChildAt(0).getLayoutParams().width=Math.max(1,Math.min(dp(102),middle-dp(14)));
+        super.onMeasure(widthSpec,heightSpec);
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }

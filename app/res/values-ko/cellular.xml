@@ -3,6 +3,16 @@
 <resources>
     <string name="cellular_status">모바일 신호</string>
     <string name="cellular_status_detail">iOS 상태 막대에 이 휴대전화의 신호, 통신사 및 네트워크 유형을 표시합니다. 표시 전용이며, 켜면 다음 iOS 시작 시 적용됩니다.</string>
-    <string name="cellular_status_denied">Android 설정에서 iDroid에 전화 권한을 허용한 다음 여기로 돌아와 모바일 신호를 켜세요.</string>
+    <string name="cellular_status_denied">Android 설정에서 Orchard Native에 전화 권한을 허용한 다음 여기로 돌아와 모바일 신호를 켜세요.</string>
     <string name="cellular_status_revoked">켜져 있지만 권한이 없습니다. 탭하여 끄세요.</string>
+    <string name="orchard_route">인터넷 · %1$s</string>
+    <string name="orchard_offline">연결 안 됨</string>
+    <string name="orchard_vpn">VPN</string>
+    <string name="orchard_cell">모바일 데이터</string>
+    <string name="orchard_wifi">Wi-Fi</string>
+    <string name="orchard_other">기타</string>
+    <string name="orchard_sig_on">iOS 신호 표시 켜기</string>
+    <string name="orchard_sig_off">iOS 신호 표시 끄기</string>
+    <string name="orchard_sig_explain">갤럭시의 전화 권한으로 통신사, 신호 세기, 모바일 네트워크 종류를 iOS 상태 막대에 표시합니다. iOS에 유심을 등록하거나 요금제를 변경하지 않습니다.</string>
+    <string name="orchard_cell_note">갤럭시가 사용하는 연결을 따릅니다. 인터넷을 눌러 모바일 데이터를 관리하세요. 데이터 요금이 발생할 수 있습니다.</string>
 </resources>

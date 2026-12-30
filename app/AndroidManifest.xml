@@ -87,6 +87,11 @@
             android:name=".WatchActivity$Crown"
             android:process=":watch"
             android:exported="false" />
+        <!-- Foreground keypad shortcut. No input intent, numbers, call provider or call permission. -->
+        <activity android:name=".PhoneActivity" android:theme="@style/Theme.Idroid"
+            android:exported="true" android:label="@string/orchard_phone"
+            android:excludeFromRecents="true" android:taskAffinity="dev.orchardnative.panel.keypad"
+            android:allowTaskReparenting="false" />
         <!-- The settings, in a task of their own: opening them from the launcher's shortcut
              (which clears the task it starts in) leaves iOS's task as it is. -->
         <activity

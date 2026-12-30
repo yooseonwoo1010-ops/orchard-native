@@ -3,5 +3,15 @@
     <string name="cellular_status">Mobile signal</string>
     <string name="cellular_status_detail">Shows this phone’s signal, carrier and network type in iOS’s status bar. Display only. Turning it on takes effect the next time iOS starts.</string>
     <string name="cellular_status_revoked">On, permission missing. Tap to turn off.</string>
-    <string name="cellular_status_denied">Allow the Phone permission for iDroid in Android settings, then return here and turn on Mobile signal.</string>
+    <string name="cellular_status_denied">Allow the Phone permission for Orchard Native in Android settings, then return here and turn on Mobile signal.</string>
+    <string name="orchard_route">Internet · %1$s</string>
+    <string name="orchard_offline">Offline</string>
+    <string name="orchard_vpn">VPN</string>
+    <string name="orchard_cell">Mobile data</string>
+    <string name="orchard_wifi">Wi-Fi</string>
+    <string name="orchard_other">Other</string>
+    <string name="orchard_sig_on">Show signal in iOS</string>
+    <string name="orchard_sig_off">Hide signal in iOS</string>
+    <string name="orchard_sig_explain">Use Android phone permission to show carrier, signal strength and mobile network type on the iPhone status bar. This does not activate a SIM in iOS or change your data plan.</string>
+    <string name="orchard_cell_note">Android chooses the connection. Tap Internet to manage mobile data. Carrier charges may apply.</string>
 </resources>

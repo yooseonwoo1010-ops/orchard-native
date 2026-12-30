@@ -2,7 +2,28 @@
 <resources>
     <string name="mic_input">Microphone</string>
     <string name="mic_disabled">Off · Hidden from iOS. Camera audio updates on next restart.</string>
-    <string name="mic_enabled">On · Available while iDroid has focus. Camera audio updates on next restart.</string>
-    <string name="mic_denied">Allow microphone access for iDroid in Android settings, then return here and turn on the microphone.</string>
+    <string name="mic_enabled">On · Available while Orchard Native has focus. Camera audio updates on next restart.</string>
+    <string name="mic_denied">Allow microphone access for Orchard Native in Android settings, then return here and turn on the microphone.</string>
     <string name="mic_revoked">On, permission missing. Tap to turn off.</string>
+    <string name="orchard_phone">Phone</string>
+    <string name="orchard_phone_detail">Enter a number and confirm the call in the Android phone app.</string>
+    <string name="orchard_phone_title">Keypad</string>
+    <string name="orchard_call">Open phone app</string>
+    <string name="orchard_phone_missing">No phone app available on this device.</string>
+    <string name="orchard_erase">Delete last digit</string>
+    <string name="orchard_clear">Clear</string>
+    <string name="orchard_close">Close</string>
+    <string name="orchard_mic_on">Enable iPhone microphone</string>
+    <string name="orchard_mic_off">Disable iPhone microphone</string>
+    <string name="orchard_mic_confirm">Allow iOS apps to use the microphone while the guest is in front? Restart iOS to update camera audio.</string>
+    <string name="orchard_mic_active">iPhone microphone enabled</string>
+    <string name="orchard_mic_disabled">iPhone microphone off</string>
+    <string name="orchard_mic_test">Test microphone · 4s</string>
+    <string name="orchard_mic_stop">Stop test</string>
+    <string name="orchard_level_help">Local level check. No recording is saved.</string>
+    <string name="orchard_level_heard">Microphone input detected</string>
+    <string name="orchard_level_quiet">No clear input. Check your microphone and try again.</string>
+    <string name="orchard_level_failed">Cannot test now. Check permission and try after the call.</string>
+    <string name="orchard_mic_unavailable">Microphone connection unavailable. Check access and restart the guest.</string>
+    <string name="orchard_level_ready">Permission granted. Tap the test again and speak.</string>
 </resources>

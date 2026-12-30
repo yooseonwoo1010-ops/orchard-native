@@ -50,6 +50,7 @@ final class CellularLink {
     private final TelephonyManager telephony;
     private final SubscriptionManager subscriptions;
     private final ConnectivityManager connectivity;
+    private Network defaultRoute;
     private boolean networkRegistered;
     private boolean subscriptionsRegistered;
     private List<Sim> sims;      // null: not read yet
@@ -65,12 +66,16 @@ final class CellularLink {
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
         @Override
         public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+            if (running != CellularLink.this) return;
+            defaultRoute = network;
             mobileData = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
             changed();
         }
 
         @Override
         public void onLost(Network network) {
+            if (running != CellularLink.this || !network.equals(defaultRoute)) return;
+            defaultRoute = null;
             mobileData = false;
             changed();
         }

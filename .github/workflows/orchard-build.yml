@@ -322,7 +322,7 @@ jobs:
       - name: APK
         id: apk
         run: |
-          VERSION_NAME=0.3.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
+          VERSION_NAME=0.4.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
           if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
           unzip -p build/apk/idroid.apk assets/airplay/H264H7.videoencoder |
@@ -343,7 +343,7 @@ jobs:
               { echo "::error::APK has no $asset"; exit 1; }
           done
           echo "version=$(sed -n 's/^build-apk.sh: version \([^ ]*\) .*/\1/p' build/apk.log)" >> "$GITHUB_OUTPUT"
-          NAME=OrchardNative-0.3.0-build-${GITHUB_RUN_NUMBER}
+          NAME=OrchardNative-0.4.0-build-${GITHUB_RUN_NUMBER}
           mkdir -p out && cp build/apk/idroid.apk "out/$NAME.apk"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
           "$APKSIGNER" verify --verbose --print-certs "out/$NAME.apk" | tee out/signature.txt
@@ -363,7 +363,7 @@ jobs:
         run: |
           CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
           mkdir -p build/panel-tests
-          for test in HomeBarGesture GpuDriver ExitArchive SendActivity; do
+          for test in DialDigits CellularMapping HomeBarGesture GpuDriver ExitArchive SendActivity; do
             javac --release 8 -Xlint:-options -cp "$CP" -d build/panel-tests "tests/android/${test}Test.java"
             java -cp "build/panel-tests:$CP" "dev.orchardnative.panel.${test}Test"
           done
@@ -388,3 +388,30 @@ jobs:
           path: out/
           retention-days: 7
           if-no-files-found: error
+
+  phone-check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: OrchardNative-0.4.0-build-${{ github.run_number }}
+          path: ci-apk
+      - name: Test keypad, Android call confirmation, mobile route and level meter on Android 15
+        run: |
+          (cd ci-apk && sha256sum -c *.apk.sha256)
+          cp ci-apk/OrchardNative-0.4.0-build-${GITHUB_RUN_NUMBER}.apk test.apk
+          bash tests/orchard/android_smoke.sh phone
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-test-screen
+          path: |
+            phone.png
+            phone-cellular.png
+          retention-days: 3
+          if-no-files-found: ignore

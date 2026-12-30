@@ -31,6 +31,18 @@ final class MicLink {
     private final Object gate = new Object();
     private FileDescriptor wakeWriter;  // guarded by gate
 
+    // Leave the microphone to the phone and VoIP apps. Never request call audio.
+    static boolean inCall(Context c) {
+        android.media.AudioManager am=c.getSystemService(android.media.AudioManager.class);
+        if (am==null) return true;
+        int mode;
+        try { mode=am.getMode(); }
+        catch (RuntimeException unavailable) { return true; }
+        return mode==android.media.AudioManager.MODE_IN_CALL ||
+                mode==android.media.AudioManager.MODE_RINGTONE ||
+                mode==android.media.AudioManager.MODE_IN_COMMUNICATION;
+    }
+
     static boolean optedIn(Context c) {
         return c.getSharedPreferences("panel", 0).getBoolean(KEY, false);
     }
@@ -171,6 +183,7 @@ final class MicLink {
         try {
             while (worker == current) {
                 try {
+                    if (inCall(panel)) { Thread.sleep(400); continue; }
                     serveDemand();
                     return;
                 } catch (InterruptedException e) {
@@ -249,6 +262,7 @@ final class MicLink {
                 }
                 if (recorder == null) {
                     if (!enabled(panel)) return;
+                    if (inCall(panel)) throw new IOException("Audio route busy");
                     pcm = pipe(PCM);
                     // 上一段录音结束时宿主可能已多送了几帧，不能带入下一段。
                     read(pcm, requests);
@@ -271,6 +285,7 @@ final class MicLink {
                 now = SystemClock.elapsedRealtime();
                 if (now >= nextCheck) {
                     if (!enabled(panel)) return;
+                    if (inCall(panel)) throw new IOException("Audio route busy");
                     nextCheck = now + 100;
                 }
                 if (n < 0) throw new IOException("AudioRecord read failed: " + n);
