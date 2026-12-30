@@ -48,7 +48,8 @@ def fixture(folder,w,h):
                     '-fno-pie','-fno-pic',f'-DWIDTH={w}',f'-DHEIGHT={h}',f'-DFRAMES={N+WARM}',
                     '-c',HERE/'frames.c','-o','frame.o'],cwd=folder,check=True)
     (folder/'frame.ld').write_text('SECTIONS { . = 0x100001000; .text : { *(.start) *(.text*) *(.rodata*) } }')
-    subprocess.run(['ld','-T','frame.ld','--oformat=binary','frame.o','-o','frame.bin'],cwd=folder,check=True)
+    subprocess.run(['ld','-T','frame.ld','frame.o','-o','frame.elf'],cwd=folder,check=True)
+    subprocess.run(['objcopy','-O','binary','-j','.text','frame.elf','frame.bin'],cwd=folder,check=True)
     (root/'frames').write_bytes(macho(2,(folder/'frame.bin').read_bytes()))
     (root/'frames').chmod(0o755)
     return root

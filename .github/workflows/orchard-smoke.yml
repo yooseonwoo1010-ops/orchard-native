@@ -1,5 +1,11 @@
 name: Orchard 0.3 emulator checks
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: both
+        options: [both, android, arm-guest]
 permissions:
   contents: read
   actions: read
@@ -17,31 +23,36 @@ jobs:
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.check }}
     steps:
+      - id: selection
+        run: echo "take=${{ inputs.mode == 'both' || inputs.mode == matrix.check }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        if: steps.selection.outputs.take == 'true'
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
+        if: steps.selection.outputs.take == 'true'
         with:
           name: OrchardNative-0.3.0-build-3
           run-id: 52746196075
           github-token: ${{ github.token }}
           path: ci-apk
       - name: Verify exact build under test
+        if: steps.selection.outputs.take == 'true'
         run: |
           cp ci-apk/OrchardNative-0.3.0-build-3.apk test.apk
           echo "f3f030fe9e8980dea2174f5ac6dfeccf1d5de2d8a865438e0feb75728315f3ed  test.apk" | sha256sum -c -
       - name: Run standalone Mach-O frame workload through APK ikernel
-        if: matrix.check == 'arm-guest'
+        if: steps.selection.outputs.take == 'true' && matrix.check == 'arm-guest'
         run: |
           unzip -p test.apk lib/arm64-v8a/libikernel.so > ikernel
           echo "ddf0b0314ca0a9a93c977becfc130290716b96c322a8a1c5d808e2ace300dbdc  ikernel" | sha256sum -c -
           chmod u+x ikernel
           timeout 240 python3 tests/orchard/run_frames.py
       - name: Android 15 emulator launch, scroll and frame check
-        if: matrix.check == 'android'
+        if: steps.selection.outputs.take == 'true' && matrix.check == 'android'
         run: bash tests/orchard/android_smoke.sh
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.selection.outputs.take == 'true'
         with:
           name: report-${{ matrix.check }}
           path: |
