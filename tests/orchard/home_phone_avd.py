@@ -84,7 +84,7 @@ def tap(label):
 def active(name):
     windows=[x for x in cmd('dumpsys','activity','activities').splitlines() if 'ResumedActivity' in x]
     print('Top activity:',windows[:1])
-    assert any(name in x for x in windows),name
+    assert any(any(part in x for part in name.split("|")) for x in windows),name
 def home():
     cmd('input','keyevent','3')
     time.sleep(2)
@@ -104,7 +104,7 @@ cmd('input','keyevent','4')
 time.sleep(.7)
 home()
 tap('Default home app')
-active('com.android.settings')
+active('com.android.settings|com.android.permissioncontroller.role.ui.DefaultAppActivity')
 home()
 tap('Orchard settings')
 active('.SettingsActivity')
