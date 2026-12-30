@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="orchard_sim_call">SIM으로 전화</string>
+    <string name="orchard_sim_confirm">전화 걸기</string>
+    <string name="orchard_sim_confirm_body">%1$s\n\n갤럭시에 설정된 통화 회선으로 전화를 겁니다. 통화료가 발생할 수 있습니다.</string>
+    <string name="orchard_sim_fallback">직접 발신할 수 없어 기본 전화 앱을 엽니다. 번호를 확인하고 통화 버튼을 누르세요.</string>
+    <string name="orchard_sim_settings">SIM 설정</string>
+    <string name="orchard_sim_no_sim">SIM 없음</string>
+    <string name="orchard_sim_unknown">SIM 상태 미확인</string>
+    <string name="orchard_sim_locked">SIM 잠김</string>
+    <string name="orchard_sim_present">SIM 준비됨</string>
+    <string name="orchard_sim_voice_unknown">통화 상태 미확인</string>
+    <string name="orchard_sim_registered">통화망 등록됨</string>
+    <string name="orchard_sim_unavailable">통화망 연결 안 됨</string>
+    <string name="orchard_sim_emergency_only">긴급 통화만 가능</string>
+    <string name="orchard_sim_no_voice">음성 통화 미지원</string>
+    <string name="orchard_sim_status">%1$s · %2$s</string>
+    <string name="orchard_sim_suggested">iOS에서 받은 번호입니다. 발신 전에 번호를 확인하세요.</string>
+</resources>

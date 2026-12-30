@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="orchard_home_choose">Default home app</string>
+    <string name="orchard_home_help">Choose Orchard Native for Home, or select your previous launcher to switch back.</string>
+    <string name="orchard_home_open">Open %1$s</string>
+    <string name="orchard_home_apps">Android apps</string>
+    <string name="orchard_home_system">Android settings</string>
+    <string name="orchard_home_settings">Orchard settings</string>
+    <string name="orchard_home_search">Search apps</string>
+    <string name="orchard_home_empty">No apps found</string>
+    <string name="orchard_home_direct">Open iOS directly on Home</string>
+    <string name="orchard_home_direct_help">Only for an installed iPhone. Press Home again within 4 seconds to return here. Cold starts always show this screen.</string>
+</resources>

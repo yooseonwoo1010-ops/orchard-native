@@ -23,7 +23,8 @@ class FramePace {
 
   // Retain the target as it was at issue. Feedback can arrive several swaps
   // later, after a phase change, or after a different queue depth was chosen.
-  uint64_t not_before(uint32_t swap, uint64_t asked, uint64_t given, uint64_t lead, uint64_t period) {
+  uint64_t not_before(uint32_t swap, uint64_t asked, uint64_t given, uint64_t lead, uint64_t period,
+                      bool short_queue = false) {
     if (!period || !asked || !lead) return 0;
     if (period != period_ || given < given_ || given - given_ >= 120 * period) {
       *this = {};
@@ -34,6 +35,13 @@ class FramePace {
       if (later_ && spare_ >= 4) --later_;
       clear_votes();
       for (auto& f : pending_) f = {};
+    }
+    // Interactive mode still paces each swap. Limit *extra* software delay, not
+    // the GPU's frames in flight; a real miss can of course take longer.
+    ceiling_ = short_queue ? std::min(1u, most(period)) : most(period);
+    if (later_ > ceiling_) {
+      later_ = ceiling_;
+      clear_votes();
     }
     given_ = given;
     pending_[swap % kSlots] = {swap, later_, asked, given, lead, 0};
@@ -92,7 +100,7 @@ class FramePace {
                        (!has_slack || slack >= period + reserve);
     votes_ = ((votes_ << 1) | unsigned(miss)) & 0x3fu;
     spare_ = !miss && spare ? std::min(spare_ + 1, 16u) : 0;
-    if (later_ < most(period_) && __builtin_popcount(votes_) >= 3) {
+    if (later_ < ceiling_ && __builtin_popcount(votes_) >= 3) {
       ++later_;
       clear_votes();
     } else if (later_ && spare_ >= 16) {
@@ -115,7 +123,7 @@ class FramePace {
   uint64_t samples_[kWindow]{};
   uint64_t period_ = 0, given_ = 0, last_ = 0, budget_ = 0;
   unsigned next_ = 0, count_ = 0, missing_ = 0;
-  uint32_t later_ = 0, votes_ = 0, spare_ = 0;
+  uint32_t ceiling_ = 0, later_ = 0, votes_ = 0, spare_ = 0;
 };
 
 }  // namespace idroid

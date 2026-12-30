@@ -81,7 +81,8 @@ final class PerformanceOverlay extends TextView {
     private final PanelView panel;
     private boolean running;
     private boolean wasConnected;
-    private long sampledAt, displayFrames, linkFrames;
+    private long sampledAt, displayFrames, linkFrames, presentFrames;
+    private String present = "--";
     private String path, driver;
 
     private final Runnable sample = new Runnable() {
@@ -171,6 +172,8 @@ final class PerformanceOverlay extends TextView {
 
     private void resetWindow(long displays, PanelView.PerformanceSnapshot state) {
         sampledAt = SystemClock.elapsedRealtimeNanos();
+        presentFrames = DisplayLink.presented();
+        present = "--";
         displayFrames = displays;
         linkFrames = state.linkFrames;
         wasConnected = state.connected;
@@ -191,6 +194,11 @@ final class PerformanceOverlay extends TextView {
         if (driver == null && displays > displayFrames) driver = readDriver();
         Sample s = Sample.compute(displayFrames, displays, linkFrames, state.linkFrames,
                 now - sampledAt, state.connected, path, driver);
+        long currentPresent = DisplayLink.presented();
+        present = presentation(presentFrames, currentPresent, now - sampledAt,
+                s.valid && !s.mixed && state.connected && state.panelOn
+                && s.path != null && s.path.startsWith("GPU"));
+        presentFrames = currentPresent;
         sampledAt = now;
         displayFrames = displays;
         linkFrames = state.linkFrames;
@@ -201,6 +209,12 @@ final class PerformanceOverlay extends TextView {
             return;
         }
         renderSample(s, state);
+    }
+
+    // A lower bound: some devices do not return timestamps for every swap.
+    static String presentation(long start, long end, long elapsedNs, boolean gpu) {
+        if (!gpu || end <= start || elapsedNs <= 0) return "--";
+        return Long.toString(Math.round((end - start) * 1e9 / elapsedNs));
     }
 
     private int modeHz() {
@@ -238,11 +252,10 @@ final class PerformanceOverlay extends TextView {
         setText(formatFirstLine(s, modeHz()) + "\n" + secondLine(state));
     }
 
-    private static String secondLine(PanelView.PerformanceSnapshot state) {
-        return String.format(Locale.US, "Req %s | Link %s | Panel %s",
-                state.requestedHz > 0 ? state.requestedHz + " Hz" : "--",
-                state.connected ? "up" : "down",
-                state.panelOn ? "on" : "off");
+    private String secondLine(PanelView.PerformanceSnapshot state) {
+        return String.format(Locale.US, "Present %s fps | Req %s | %s",
+                present, state.requestedHz > 0 ? state.requestedHz + " Hz" : "--",
+                !state.connected ? "offline" : state.panelOn ? "on" : "off");
     }
 
     @Override

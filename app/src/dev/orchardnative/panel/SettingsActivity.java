@@ -635,6 +635,9 @@ public final class SettingsActivity extends Activity {
             desktopDetail = ui.leadingRow(g, R.drawable.ic_ui_home_desktop, neutral,
                     getString(R.string.mac_desktop_title), desktopSummary(), null,
                     v -> go(Page.MAC_DESKTOP));
+        ui.leadingRow(g, R.drawable.ic_ui_home_desktop, neutral,
+                getString(R.string.orchard_home_choose), getString(R.string.orchard_home_help), null,
+                v -> OrchardHomeActivity.chooseHome(this));
         ui.leadingRow(g, R.drawable.ic_ui_home_display, neutral,
                 getString(R.string.settings_cat_display), null, null, v -> go(Page.DISPLAY));
         if (available(Page.CONTROLS))
@@ -2113,6 +2116,29 @@ public final class SettingsActivity extends Activity {
                     });
         }
         Device current = Device.current(this);
+        if (current == Device.PHONE) {
+            LinearLayout interactive = group(getString(R.string.orchard_interactive));
+            ui.switchRow(interactive, getString(R.string.orchard_fast), getString(R.string.orchard_fast_help),
+                    ResponseMode.enabled(this), (button, checked) ->
+                            ResponseMode.prefs(this).edit().putBoolean(ResponseMode.FAST, checked).apply());
+            ui.row(interactive, getString(R.string.orchard_turbo), getString(R.string.orchard_turbo_help), 0,
+                    v -> {
+                        ResponseMode.turbo(this);
+                        android.widget.Toast.makeText(this, R.string.orchard_restart,
+                                android.widget.Toast.LENGTH_LONG).show();
+                        render();
+                    });
+            if (ResponseMode.saved(this)) {
+                ui.row(interactive, getString(R.string.orchard_turbo_undo), getString(R.string.orchard_restart), 0,
+                        v -> {
+                            ResponseMode.restore(this);
+                            android.widget.Toast.makeText(this, R.string.orchard_restart,
+                                    android.widget.Toast.LENGTH_LONG).show();
+                            render();
+                        });
+            }
+            ui.footer(interactive, getString(R.string.orchard_stats));
+        }
         if (PerformanceProfile.s22Ultra()) {
             LinearLayout preset = group(getString(R.string.orchard_s22_profile));
             ui.row(preset, getString(R.string.orchard_s22_apply),

@@ -30,6 +30,7 @@ extern int g_glass_lead_us;
 // the swap asks for (kernel/frame_pace.h).
 extern bool g_frame_pace;
 extern bool g_adaptive_phase;
+extern bool g_short_queue;  // --short-queue: at most one extra refresh
 // --dynamic-island: the phone's device tree says it has a Dynamic Island (MobileGestalt's
 // DeviceSupportsDynamicIsland is IODeviceTree:/product's island-notch-location being nonzero),
 // so SpringBoard shows its own island in place of the notch.

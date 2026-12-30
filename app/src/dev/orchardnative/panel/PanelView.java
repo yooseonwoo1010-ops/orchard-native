@@ -70,6 +70,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
      * (onPower). Never raised above it (see saverObserver).
      */
     private volatile int requestedHz;
+    private final boolean quickRim;
     private volatile boolean saverOn;  // saver as last applied; any thread
     // Battery saver changes, as Settings.Global's low_power: on, this panel's rate
     // requests cap at 60 Hz; off, they go back to the guest's own rate. The guest's
@@ -166,7 +167,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         }
         @Override void delay(boolean start) {
             removeCallbacks(this);
-            if (start) postDelayed(this, HOLD_MS);
+            if (start) postDelayed(this, quickRim && !saverOn ? 80L : HOLD_MS);
         }
     };
     /** Android caps system back-gesture exclusion to 200 dp vertically per edge. */
@@ -380,6 +381,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     PanelView(Context context) {
         super(context);
         Device device = Device.current(context);
+        quickRim = device == Device.PHONE && ResponseMode.enabled(context);
         watch = device == Device.WATCH;
         homeView = device == Device.HOMEVIEW;
         mac = device == Device.MAC;

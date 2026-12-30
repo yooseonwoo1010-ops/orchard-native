@@ -6,7 +6,7 @@
     <string name="mic_denied">Android 설정에서 Orchard Native의 마이크 사용을 허용한 다음 여기로 돌아와 마이크를 켜세요.</string>
     <string name="mic_revoked">켜져 있지만 마이크 권한이 없습니다. 탭하여 끄세요.</string>
     <string name="orchard_phone">전화</string>
-    <string name="orchard_phone_detail">번호를 입력하고 갤럭시 기본 전화 앱에서 통화를 확인합니다.</string>
+    <string name="orchard_phone_detail">갤럭시 회선으로 발신합니다. 긴급 전화는 기본 전화 앱을 이용하세요.</string>
     <string name="orchard_phone_title">키패드</string>
     <string name="orchard_call">전화 앱 열기</string>
     <string name="orchard_phone_missing">이 기기에서 열 수 있는 전화 앱이 없습니다.</string>

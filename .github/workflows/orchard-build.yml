@@ -34,6 +34,8 @@ jobs:
         run: |
           clang++ -std=gnu++20 -O2 -fno-exceptions -fno-rtti tests/host/xattrtest.cpp kernel/darwin.cpp kernel/path.cpp -o /tmp/xattrtest
           /tmp/xattrtest
+          clang++ -std=gnu++20 -O2 tests/host/framepacetest.cpp -o /tmp/framepace
+          /tmp/framepace
           clang++ -std=gnu++20 -O2 -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -Wl,--gc-sections tests/host/fchmodexttest.cpp kernel/bsd_fs.cpp kernel/path.cpp kernel/darwin.cpp kernel/shm.cpp kernel/counter.cpp kernel/proc.cpp kernel/cred.cpp kernel/commpage.cpp -o /tmp/fchmodexttest
           /tmp/fchmodexttest
   ios-kept:
@@ -322,7 +324,7 @@ jobs:
       - name: APK
         id: apk
         run: |
-          VERSION_NAME=0.4.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
+          VERSION_NAME=0.5.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
           if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
           unzip -p build/apk/idroid.apk assets/airplay/H264H7.videoencoder |
@@ -343,7 +345,7 @@ jobs:
               { echo "::error::APK has no $asset"; exit 1; }
           done
           echo "version=$(sed -n 's/^build-apk.sh: version \([^ ]*\) .*/\1/p' build/apk.log)" >> "$GITHUB_OUTPUT"
-          NAME=OrchardNative-0.4.0-build-${GITHUB_RUN_NUMBER}
+          NAME=OrchardNative-0.5.0-build-${GITHUB_RUN_NUMBER}
           mkdir -p out && cp build/apk/idroid.apk "out/$NAME.apk"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
           "$APKSIGNER" verify --verbose --print-certs "out/$NAME.apk" | tee out/signature.txt
@@ -363,7 +365,7 @@ jobs:
         run: |
           CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
           mkdir -p build/panel-tests
-          for test in DialDigits CellularMapping HomeBarGesture GpuDriver ExitArchive SendActivity; do
+          for test in FramePresentation ScrollPacing RimTouch DialDigits CellularMapping HomeBarGesture GpuDriver ExitArchive SendActivity; do
             javac --release 8 -Xlint:-options -cp "$CP" -d build/panel-tests "tests/android/${test}Test.java"
             java -cp "build/panel-tests:$CP" "dev.orchardnative.panel.${test}Test"
           done
@@ -400,13 +402,13 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: OrchardNative-0.4.0-build-${{ github.run_number }}
+          name: OrchardNative-0.5.0-build-${{ github.run_number }}
           path: ci-apk
       - name: Test keypad, Android call confirmation, mobile route and level meter on Android 15
         run: |
           (cd ci-apk && sha256sum -c *.apk.sha256)
-          cp ci-apk/OrchardNative-0.4.0-build-${GITHUB_RUN_NUMBER}.apk test.apk
-          bash tests/orchard/android_smoke.sh phone
+          cp ci-apk/OrchardNative-0.5.0-build-${GITHUB_RUN_NUMBER}.apk test.apk
+          bash tests/orchard/android_smoke.sh home-phone
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -414,5 +416,32 @@ jobs:
           path: |
             phone.png
             phone-cellular.png
+            home.png
           retention-days: 3
           if-no-files-found: ignore
+
+  frame-check:
+    needs: build
+    if: "!cancelled() && needs.build.result == 'success'"
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: OrchardNative-0.5.0-build-${{ github.run_number }}
+          path: ci-apk
+      - name: Run self-contained Mach-O workload with both phone layouts (not phone FPS)
+        run: |
+          (cd ci-apk && sha256sum -c *.apk.sha256)
+          unzip -p ci-apk/*.apk lib/arm64-v8a/libikernel.so > ikernel
+          chmod u+x ikernel
+          timeout 240 python3 tests/orchard/measure05.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: guest-frame-report
+          path: cpu-pattern.json
+          if-no-files-found: error
+          retention-days: 3

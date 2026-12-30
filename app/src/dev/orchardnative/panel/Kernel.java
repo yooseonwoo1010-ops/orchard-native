@@ -306,6 +306,15 @@ final class Kernel {
             return State.FAILED;
         }
         cmd.addAll(gpu);
+        if (device == Device.PHONE && !safe && !cpuDisplay && program.isEmpty()
+                && !customArgs && !gpu.contains("backboardd") && ResponseMode.enabled(c)) {
+            android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+            if (pm == null || !pm.isPowerSaveMode()) {
+                cmd.add("--home-cores");
+                cmd.add("--short-queue");
+                if (android.os.Build.VERSION.SDK_INT >= 33) cmd.add("--adaptive-phase");
+            }
+        }
         if (device == Device.PHONE) {
             // The picture drawn on the CPU is the lighter one (Gpu.start gave a host for the
             // wallpapers the same). Use the resolved scale, including Battery Saver and

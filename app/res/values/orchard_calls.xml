@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="orchard_sim_call">Call via SIM</string>
+    <string name="orchard_sim_confirm">Place call</string>
+    <string name="orchard_sim_confirm_body">%1$s\n\nAndroid will place the call using your selected calling account. Carrier charges may apply.</string>
+    <string name="orchard_sim_fallback">Direct calling unavailable. Confirm in your phone app instead.</string>
+    <string name="orchard_sim_settings">SIM settings</string>
+    <string name="orchard_sim_no_sim">No SIM detected</string>
+    <string name="orchard_sim_unknown">SIM status unknown</string>
+    <string name="orchard_sim_locked">SIM locked</string>
+    <string name="orchard_sim_present">SIM ready</string>
+    <string name="orchard_sim_voice_unknown">Voice service not verified</string>
+    <string name="orchard_sim_registered">Voice network registered</string>
+    <string name="orchard_sim_unavailable">No voice service</string>
+    <string name="orchard_sim_emergency_only">Emergency only</string>
+    <string name="orchard_sim_no_voice">Voice calling unsupported</string>
+    <string name="orchard_sim_status">%1$s · %2$s</string>
+    <string name="orchard_sim_suggested">Number from iOS. Check it before placing a call.</string>
+</resources>

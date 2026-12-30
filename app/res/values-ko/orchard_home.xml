@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="orchard_home_choose">기본 홈 앱</string>
+    <string name="orchard_home_help">Orchard Native를 선택하세요. 원래대로 돌아가려면 One UI 홈 등 이전 홈 앱을 선택하세요.</string>
+    <string name="orchard_home_open">%1$s 열기</string>
+    <string name="orchard_home_apps">Android 앱</string>
+    <string name="orchard_home_system">Android 설정</string>
+    <string name="orchard_home_settings">Orchard 설정</string>
+    <string name="orchard_home_search">앱 검색</string>
+    <string name="orchard_home_empty">앱을 찾지 못했습니다</string>
+    <string name="orchard_home_direct">홈에서 iOS 바로 열기</string>
+    <string name="orchard_home_direct_help">설치된 iPhone에서만 작동합니다. 4초 안에 홈을 다시 누르면 이 화면이 나옵니다. 앱을 새로 시작할 때는 이 화면이 먼저 열립니다.</string>
+</resources>

@@ -76,6 +76,7 @@ int g_touch_rotate = 0;
 int g_glass_lead_us = -1;
 bool g_frame_pace = true;
 bool g_adaptive_phase = false;
+bool g_short_queue = false;
 bool g_dynamic_island = false;
 
 namespace {
@@ -3459,7 +3460,7 @@ void* show_swaps(void*) {
     if (asked_ns) {
       std::lock_guard<std::mutex> hold(g_frame_info.lock);
       auto& pace = g_frame_info.pace;
-      not_before_ns = pace.not_before(swap.id, asked_ns, swap.queued_ns, lead_ns, period_ns);
+      not_before_ns = pace.not_before(swap.id, asked_ns, swap.queued_ns, lead_ns, period_ns, g_short_queue);
       kept = pace.later();
     }
     if (composed) {

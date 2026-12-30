@@ -183,6 +183,8 @@ final class DisplayLink {
     private static native void setAlpha(float alpha);
 
     private static native long frameCount();
+    static long presented() { return LOADED ? presentCount() : 0; }
+    private static native long presentCount();
 
     private static native long frameSizeNative();
 

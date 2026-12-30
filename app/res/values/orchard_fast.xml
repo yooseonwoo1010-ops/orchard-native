@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="orchard_interactive">iPhone responsiveness</string>
+    <string name="orchard_fast">Reduce input lag</string>
+    <string name="orchard_fast_help">Send edge touches sooner and shorten the GPU presentation queue after reboot. Turn off if you see stutters or excess heat.</string>
+    <string name="orchard_turbo">Apply Turbo 120</string>
+    <string name="orchard_turbo_help">Render at 346 pt @2x with lower latency and FPS stats. Targets up to 120 Hz; some apps still run at 60 fps.</string>
+    <string name="orchard_turbo_undo">Restore pre-Turbo settings</string>
+    <string name="orchard_restart">Stop all instances and reopen the app to apply.</string>
+    <string name="orchard_stats">Watch Present as you scroll. A dash means no GPU presentation timestamps. Deliv counts delivered frames; Mode is the display refresh rate.</string>
+    <string name="orchard_guest_dial_tip">Hold to import a number copied in iOS</string>
+    <string name="orchard_guest_dial">Import number</string>
+    <string name="orchard_guest_dial_confirm">Read the iOS clipboard once to fill in a phone number? Nothing is copied to Android’s clipboard. No call will be placed automatically.</string>
+    <string name="orchard_guest_dial_failed">Could not import a number. Enter it manually or copy just the number in iOS and try again.</string>
+</resources>

@@ -601,6 +601,10 @@ static pthread_mutex_t g_glass_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_glass_changed = PTHREAD_COND_INITIALIZER;
 static struct Glass g_glass[kGlassWaiting];  // a ring: g_glass_count from g_glass_first
 static int g_glass_first, g_glass_count, g_glass_started;
+// Single writer: glass_main. Never infer a presentation from a missing fence, a repeated
+// timestamp, a swap without a latch, or a callback belonging to a disconnected client.
+static int64_t g_latest_presentation;
+static _Atomic int64_t g_presented;
 
 // When the fence signalled, CLOCK_MONOTONIC nanoseconds: 0 where it has not or does not say.
 static int64_t fence_time(int fd) {
@@ -652,6 +656,10 @@ static void* glass_main(void* arg) {
     pthread_mutex_lock(&g_client_lock);
     if (frame.generation == g_generation && g_client >= 0) {
       ssize_t sent;
+      if (glass_ns > g_latest_presentation && lead_ns > 0) {
+        g_latest_presentation = glass_ns;
+        atomic_fetch_add_explicit(&g_presented, 1, memory_order_relaxed);
+      }
       if (ready && glass_ns > ready && glass_ns - ready <= UINT32_MAX) {
         int64_t due = frame.timing.deadline;
         if (frame.latch_ns < due) due = frame.latch_ns;
@@ -1712,6 +1720,11 @@ JNIEXPORT void JNICALL Java_dev_orchardnative_panel_DisplayLink_setAlpha(JNIEnv*
 }
 
 // How many frames the host has sent: the panel tells from them when iOS's screen moves.
+JNIEXPORT jlong JNICALL Java_dev_orchardnative_panel_DisplayLink_presentCount(JNIEnv* env, jclass cls) {
+  (void)env; (void)cls;
+  return atomic_load_explicit(&g_presented, memory_order_relaxed);
+}
+
 JNIEXPORT jlong JNICALL Java_dev_orchardnative_panel_DisplayLink_frameCount(JNIEnv* env, jclass cls) {
   (void)env;
   (void)cls;

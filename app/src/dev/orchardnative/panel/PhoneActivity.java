@@ -10,6 +10,10 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
+import android.telephony.TelephonyManager;
+import android.telephony.SubscriptionManager;
+import android.telephony.ServiceState;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -32,13 +36,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Standalone foreground keypad. Never consume data or numbers from an intent or the clipboard. */
+/** Foreground keypad. Only the explicit confirmation button may request an outgoing call. */
 public final class PhoneActivity extends Activity {
     private static final int GREEN = 0xff65e7aa, FG = 0xfff6f8ff, MUTED = 0xffb5becc;
     private static final int REQUEST_TEST = 674;
     private final DialDigits digits = new DialDigits();
     private TextView number, levelSummary;
-    private Button dial, testButton;
+    private Button dial, simCall, testButton;
+    private TextView voice;
+    private static final int REQUEST_CALL = 675;
+    private static final String OFFER = "dev.orchardnative.panel.CALL_OFFER";
+    // The launcher shortcut exports this activity. Never accept tel: data or a phone
+    // number extra from it. Consume a one-time in-process suggestion on the UI thread.
+    private static String offerToken, offerDigits;
+    private static long offerTime;
+    private boolean waitingForPermission;
     private ProgressBar meter;
     private volatile Thread tester;
     private Button network, signal;
@@ -62,8 +74,50 @@ public final class PhoneActivity extends Activity {
                 :caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?R.string.orchard_wifi
                 :R.string.orchard_other;
         network.setText(getString(R.string.orchard_route,getString(id)));
+        updateVoice();
         if(signal!=null) signal.setText(CellularLink.optedIn(this) && CellularLink.granted(this)
                 ?R.string.orchard_sig_off:R.string.orchard_sig_on);
+    }
+    private void updateVoice() {
+        int sim = R.string.orchard_sim_unknown, state = R.string.orchard_sim_voice_unknown;
+        try {
+            TelephonyManager tm = getSystemService(TelephonyManager.class);
+            if (tm == null || !tm.isVoiceCapable()) {
+                state = R.string.orchard_sim_no_voice;
+            } else {
+                int sub = SubscriptionManager.getDefaultVoiceSubscriptionId();
+                if (Build.VERSION.SDK_INT >= 29 && SubscriptionManager.isValidSubscriptionId(sub))
+                    tm = tm.createForSubscriptionId(sub);
+                switch (tm.getSimState()) {
+                    case TelephonyManager.SIM_STATE_READY: sim = R.string.orchard_sim_present; break;
+                    case TelephonyManager.SIM_STATE_ABSENT: sim = R.string.orchard_sim_no_sim; break;
+                    case TelephonyManager.SIM_STATE_PIN_REQUIRED:
+                    case TelephonyManager.SIM_STATE_PUK_REQUIRED:
+                    case TelephonyManager.SIM_STATE_NETWORK_LOCKED: sim = R.string.orchard_sim_locked; break;
+                }
+                // Never request location, device identifiers or contacts to show this status.
+                ServiceState service = CellularLink.granted(this) ? tm.getServiceState() : null;
+                if (service != null) {
+                    switch (service.getState()) {
+                        case ServiceState.STATE_IN_SERVICE: state = R.string.orchard_sim_registered; break;
+                        case ServiceState.STATE_EMERGENCY_ONLY: state = R.string.orchard_sim_emergency_only; break;
+                        case ServiceState.STATE_POWER_OFF:
+                        case ServiceState.STATE_OUT_OF_SERVICE: state = R.string.orchard_sim_unavailable; break;
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        voice.setText(getString(R.string.orchard_sim_status, getString(sim), getString(state)));
+    }
+    private void openSimSettings() {
+        stopTest();
+        String first = Build.VERSION.SDK_INT >= 31 ? Settings.ACTION_MANAGE_ALL_SIM_PROFILES_SETTINGS
+                : Settings.ACTION_NETWORK_OPERATOR_SETTINGS;
+        for (String action : new String[]{first, Settings.ACTION_WIRELESS_SETTINGS}) {
+            try { startActivity(new Intent(action)); return; }
+            catch (android.content.ActivityNotFoundException | SecurityException ignored) { }
+        }
+        openConnections();
     }
     private void openConnections() {
         stopTest();
@@ -111,8 +165,32 @@ public final class PhoneActivity extends Activity {
     }
 
     static void open(Activity activity) {
+        open(activity, null);
+    }
+    static void open(Activity activity, String raw) {
         if (activity instanceof MainActivity) ((MainActivity)activity).unpinIfPinned();
-        activity.startActivity(new Intent(activity, PhoneActivity.class));
+        Intent intent = new Intent(activity, PhoneActivity.class);
+        String value = DialDigits.suggestion(raw);
+        if (!value.isEmpty()) {
+            String token = java.util.UUID.randomUUID().toString();
+            offerToken = token;
+            offerDigits = value;
+            offerTime = SystemClock.elapsedRealtime();
+            intent.putExtra(OFFER, token);
+            new android.os.Handler(activity.getMainLooper()).postDelayed(() -> {
+                if (token.equals(offerToken)) offerToken = offerDigits = null;
+            }, 15000);
+        }
+        activity.startActivity(intent);
+    }
+    private boolean acceptOffer() {
+        if (offerToken == null || SystemClock.elapsedRealtime() - offerTime > 15000) return false;
+        try {
+            if (!offerToken.equals(getIntent().getStringExtra(OFFER))) return false;
+        } catch (RuntimeException malformed) { return false; }
+        for (int i = 0; i < offerDigits.length(); i++) digits.add(offerDigits.charAt(i));
+        offerToken = offerDigits = null;
+        return true;
     }
     @Override protected void attachBaseContext(Context base) {
         super.attachBaseContext(AppLanguage.wrap(ThemePrefs.wrap(base)));
@@ -151,6 +229,8 @@ public final class PhoneActivity extends Activity {
     }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        boolean suggested = state == null && acceptOffer();
+        if (suggested) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xff0a101a);
         scroller.setFillViewport(true);
@@ -193,10 +273,12 @@ public final class PhoneActivity extends Activity {
                 cell(row,b,54,1);
             }
         }
-        dial=button(getString(R.string.orchard_call),17,0xff073525,GREEN,v->openDialer());
+        simCall=button(getString(R.string.orchard_sim_call),16,0xff073525,GREEN,v->requestCall());
+        dial=button(getString(R.string.orchard_call),15,FG,0xff1d2839,v->openDialer());
         LinearLayout action=line(LinearLayout.HORIZONTAL); body.addView(action,size(-1,-2));
+        cell(action,simCall,54,1);
         cell(action,dial,54,1);
-        TextView detail=label(getString(R.string.orchard_phone_detail),13,MUTED);
+        TextView detail=label(getString(suggested ? R.string.orchard_sim_suggested : R.string.orchard_phone_detail),13,MUTED);
         detail.setPadding(dp(8),dp(6),dp(8),dp(20)); body.addView(detail,size(-1,-2));
         LinearLayout dataRow=line(LinearLayout.HORIZONTAL); body.addView(dataRow,size(-1,-2));
         network=button("",14,FG,0xff1d2839,v->openConnections());
@@ -205,6 +287,10 @@ public final class PhoneActivity extends Activity {
             signal=button("",14,GREEN,0xff192c2b,v->toggleSignal());
             cell(dataRow,signal,54,1);
         }
+        LinearLayout simRow=line(LinearLayout.HORIZONTAL); body.addView(simRow,size(-1,-2));
+        voice=label("",13,MUTED);
+        cell(simRow,voice,46,2);
+        cell(simRow,button(getString(R.string.orchard_sim_settings),14,GREEN,0xff192c2b,v->openSimSettings()),46,1);
         TextView dataNote=label(getString(R.string.orchard_cell_note),12,MUTED);
         dataNote.setPadding(dp(6),dp(4),dp(6),dp(12)); body.addView(dataNote,size(-1,-2));
         testButton=button(getString(R.string.orchard_mic_test),16,GREEN,0xff192c2b,v->testClicked());
@@ -221,7 +307,55 @@ public final class PhoneActivity extends Activity {
         if(!digits.value().isEmpty()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         number.setText(digits.value());
         if(digits.value().isEmpty()) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        simCall.setEnabled(digits.ready()); simCall.setAlpha(digits.ready()?1f:.46f);
         dial.setEnabled(digits.ready()); dial.setAlpha(digits.ready()?1f:.46f);
+    }
+    private boolean directAllowed() {
+        // Short codes, emergencies and phones without reliable emergency lookup
+        // always use Android's built-in dialer, without requesting CALL_PHONE.
+        if (!digits.directCandidate() || Build.VERSION.SDK_INT < 29) return false;
+        try {
+            TelephonyManager tm = getSystemService(TelephonyManager.class);
+            return tm != null && tm.isVoiceCapable() && !tm.isEmergencyNumber(digits.value());
+        } catch (RuntimeException unavailable) { return false; }
+    }
+    private void fallback() {
+        Toast.makeText(this, R.string.orchard_sim_fallback, Toast.LENGTH_LONG).show();
+        openDialer();
+    }
+    private void requestCall() {
+        if (!digits.ready() || waitingForPermission || !hasWindowFocus()) return;
+        stopTest();
+        if (!directAllowed()) { fallback(); return; }
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            waitingForPermission = true;
+            requestPermissions(new String[]{Manifest.permission.CALL_PHONE}, REQUEST_CALL);
+            return;
+        }
+        confirmCall();
+    }
+    private void confirmCall() {
+        if (!digits.ready() || isFinishing() || isDestroyed()) return;
+        String target = digits.value();
+        Dialogs.Modal dialog = Dialogs.builder(this)
+                .setTitle(R.string.orchard_sim_call)
+                .setMessage(getString(R.string.orchard_sim_confirm_body, target))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.orchard_sim_confirm, (d, which) -> {
+                    if (!target.equals(digits.value()) || isFinishing() || isDestroyed()) return;
+                    if (!directAllowed() || checkSelfPermission(Manifest.permission.CALL_PHONE)
+                            != PackageManager.PERMISSION_GRANTED) { fallback(); return; }
+                    try {
+                        TelecomManager telecom = getSystemService(TelecomManager.class);
+                        if (telecom == null) { fallback(); return; }
+                        // Let Telecom choose the user's default outgoing account or show its chooser.
+                        telecom.placeCall(Uri.fromParts("tel", target, null), new Bundle());
+                        digits.clear(); refresh();
+                    } catch (RuntimeException unavailable) { fallback(); }
+                }).create();
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+        dialog.show();
     }
     private void openDialer() {
         if (!digits.ready()) return;
@@ -248,7 +382,11 @@ public final class PhoneActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results) {
         super.onRequestPermissionsResult(code,names,results);
-        if(code==CellularLink.REQUEST) {
+        if(code==REQUEST_CALL && waitingForPermission) {
+            waitingForPermission = false;
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) confirmCall();
+            else fallback();
+        } else if(code==CellularLink.REQUEST) {
             if(CellularLink.granted(this) && CellularLink.supported(this)) CellularLink.toggle(this,true);
             else Toast.makeText(this,R.string.cellular_status_denied,Toast.LENGTH_LONG).show();
             refreshRoute();

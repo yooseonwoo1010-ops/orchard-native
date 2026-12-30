@@ -42,9 +42,17 @@
     <!-- The phone's signal, carrier and network type, for iOS's status bar (CellularLink): asked
          when the user turns it on. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- For explicit outgoing calls from the Android keypad only. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <queries>
+        <!-- Home drawer: only activities with app launcher icons. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
@@ -87,7 +95,21 @@
             android:name=".WatchActivity$Crown"
             android:process=":watch"
             android:exported="false" />
-        <!-- Foreground keypad shortcut. No input intent, numbers, call provider or call permission. -->
+        <!-- Separate from the guest so Home always provides a way back to system settings. -->
+        <activity android:name=".OrchardHomeActivity"
+            android:theme="@style/Theme.Idroid"
+            android:exported="true"
+            android:taskAffinity="dev.orchardnative.panel.home"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Keypad shortcut. Callers cannot supply numbers; SIM calls need confirmation. -->
         <activity android:name=".PhoneActivity" android:theme="@style/Theme.Idroid"
             android:exported="true" android:label="@string/orchard_phone"
             android:excludeFromRecents="true" android:taskAffinity="dev.orchardnative.panel.keypad"

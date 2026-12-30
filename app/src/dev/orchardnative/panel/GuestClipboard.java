@@ -106,7 +106,28 @@ final class GuestClipboard {
         }
     }
 
+    // Explicit user gesture only. No Android clipboard writes, URI launches or automatic calls.
+    static void offerNumber(MainActivity host) {
+        if (busy || !host.hasWindowFocus() || Device.current(host) != Device.PHONE) return;
+        Dialogs.builder(host).setTitle(R.string.orchard_guest_dial)
+                .setMessage(R.string.orchard_guest_dial_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.orchard_guest_dial, (d,i) -> {
+                    if (busy) return;
+                    busy = true;
+                    whenFocused(panel -> {
+                        if (panel != host || Device.current(host) != Device.PHONE) busy = false;
+                        else transfer(host, false, Device.PHONE, true);
+                    });
+                    if (host.hasWindowFocus()) onPanelFocus(host);
+                }).show();
+    }
+
     private static void transfer(Activity a, boolean toGuest, Device device) {
+        transfer(a, toGuest, device, false);
+    }
+
+    private static void transfer(Activity a, boolean toGuest, Device device, boolean forPhone) {
         if (Device.current(a) != device) {
             busy = false;
             return;
@@ -132,6 +153,20 @@ final class GuestClipboard {
             catch (IOException | ErrnoException ex) { result = 0; }
             final int count = result;
             ui.post(() -> {
+                if (forPhone) {
+                    busy = false;
+                    if (a.isDestroyed() || a.isFinishing() || !a.hasWindowFocus()
+                            || Device.current(a) != Device.PHONE) return;
+                    String number = count > HEADER && count <= HEADER + 64
+                            ? DialDigits.suggestion(new String(reply, HEADER, count - HEADER,
+                                    StandardCharsets.UTF_8)) : "";
+                    java.util.Arrays.fill(reply, (byte)0);
+                    if (number.isEmpty()) {
+                        Toast.makeText(a, R.string.orchard_guest_dial_failed, Toast.LENGTH_LONG).show();
+                        PhoneActivity.open(a);
+                    } else PhoneActivity.open(a, number);
+                    return;
+                }
                 if (!toGuest && count > HEADER) {
                     whenFocused(panel -> {
                         busy = false;

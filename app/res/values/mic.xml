@@ -6,7 +6,7 @@
     <string name="mic_denied">Allow microphone access for Orchard Native in Android settings, then return here and turn on the microphone.</string>
     <string name="mic_revoked">On, permission missing. Tap to turn off.</string>
     <string name="orchard_phone">Phone</string>
-    <string name="orchard_phone_detail">Enter a number and confirm the call in the Android phone app.</string>
+    <string name="orchard_phone_detail">Make calls via Android. For emergency calls, use the system phone app.</string>
     <string name="orchard_phone_title">Keypad</string>
     <string name="orchard_call">Open phone app</string>
     <string name="orchard_phone_missing">No phone app available on this device.</string>

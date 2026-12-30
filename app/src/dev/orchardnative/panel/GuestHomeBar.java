@@ -29,6 +29,11 @@ final class GuestHomeBar extends LinearLayout {
         gesture = new HomeBarGesture(ViewConfiguration.get(host).getScaledTouchSlop());
         ImageButton phone = icon(R.drawable.orchard_handset, R.string.orchard_phone);
         phone.setOnClickListener(v -> PhoneActivity.open(host));
+        phone.setTooltipText(host.getString(R.string.orchard_guest_dial_tip));
+        phone.setOnLongClickListener(v -> {
+            GuestClipboard.offerNumber(host);
+            return true;
+        });
         addView(phone, new LayoutParams(dp(48), dp(48)));
         ImageButton recent = icon(R.drawable.ic_tray_switcher, R.string.nav_switcher);
         recent.setOnClickListener(v -> panel.appSwitcher());

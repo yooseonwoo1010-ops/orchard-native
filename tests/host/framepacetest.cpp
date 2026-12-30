@@ -32,11 +32,12 @@ struct Stream {
   FramePace pace;
   uint64_t period, beat = 1000000000ull;
   uint32_t swap = 0;
+  bool responsive = false;
   explicit Stream(uint64_t p) : period(p) {}
 
   uint64_t issue() {
     beat += period;
-    return pace.not_before(++swap, beat + period + kLead, beat, kLead, period);
+    return pace.not_before(++swap, beat + period + kLead, beat, kLead, period, responsive);
   }
   void frame(uint64_t before, uint64_t copy, unsigned late = 0, bool feedback = true) {
     const auto target = issue() + period / 4;
@@ -50,6 +51,23 @@ struct Stream {
 }  // namespace
 
 int main() {
+  {
+    Stream normal(k120), fast(k120);
+    fast.responsive = true;
+    for (int i = 0; i < 24; ++i) {
+      normal.frame(2*kMs, kMs, 1);
+      fast.frame(2*kMs, kMs, 1);
+    }
+    check(normal.pace.later() == 3 && fast.pace.later() == 1, "120 Hz delayed feedback: 3 vs 1 extra refresh");
+    check(normal.issue() - fast.issue() == 2*k120, "simulated maximum target difference: 16.67 ms");
+    fast.beat += 150*k120;
+    for (int i = 0; i < 24; ++i) fast.frame(2*kMs, kMs, 1);
+    check(fast.pace.later() == 1, "short queue remains bounded after an idle reset");
+    Stream slow(k60);
+    slow.responsive = true;
+    for (int i = 0; i < 12; ++i) slow.frame(2*kMs, kMs, 1);
+    check(slow.pace.later() == 1, "60 Hz keeps original safety margin");
+  }
   {
     using namespace idroid::gpulink;
     Shown out[kShownMax]{};

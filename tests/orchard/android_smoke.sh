@@ -33,12 +33,12 @@ adb shell wm size 1080x2316
 adb shell wm density 420
 adb install test.apk
 pkg=dev.orchardnative.panel
-if [ "${1:-}" = phone ]; then
+if [[ "${1:-}" = phone || "${1:-}" = home-phone ]]; then
   adb shell am start -W -n "$pkg/.PhoneActivity"
   sleep 3
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg/.PhoneActivity"
   adb exec-out screencap -p > phone.png
-  python3 tests/orchard/phone_avd.py
+  if [[ "$1" = home-phone ]]; then python3 tests/orchard/home_phone_avd.py; else python3 tests/orchard/phone_avd.py; fi
   adb logcat -b crash -d | tail -25
   exit 0
 fi
