@@ -48,3 +48,9 @@ macOS 설치, GPU 및 DeX, 카메라, 소리, 60+ FPS는 실제 기기에서 별
 - 디스플레이 및 그래픽의 '120Hz 목표 적용' 항목은 Turnip 안전 모드, 2배율, 목표 120Hz 및 측정 FPS 오버레이를 한 번에 적용합니다. 다음 게스트 부팅부터 적용됩니다.
 - 안드로이드 디스플레이, Vulkan 지원, 드라이버 안정성, 절전 모드, GPU 처리 속도 및 발열에 따른 제한은 유지됩니다. 120Hz 요청은 실제 120FPS 보장이 아닙니다.
 - 기존 0.1.0 첫 APK는 일회용 서명키로 서명되었습니다. 새 버전과 서명 호환이 되지 않으므로 기존 앱과 데이터를 임의 삭제하지 마세요.
+
+### 0.3.0 iPhone 탐색 및 그래픽 호환성
+- Android 11 이상 iPhone 화면의 기본 하단 바: 왼쪽은 앱 전환기, 가운데 탭 또는 위로 쓸기는 홈, 가운데 길게 누르기는 앱 전환기, 오른쪽은 Orchard Native 설정. Android의 필수 제스처 구역과 겹치지 않도록 여백을 남깁니다. 탐색 및 입력 → iOS 홈바 항상 표시에서 끌 수 있습니다. 작은 화면(PiP)에서는 숨겨집니다.
+- Turnip 아이콘·슬라이더 조각 및 검은 타일 문제에 iDroid의 Mesa 패치 적용. [tiann/iDroid #5785](https://github.com/tiann/iDroid/pull/5785). Adreno 7xx/8xx 대상이며 이 포크로 S22 Ultra 실기기 테스트는 하지 않았습니다.
+- iCloud Drive 서비스의 폴더 잠금과 접근 권한 호환성 수정: [#5545](https://github.com/tiann/iDroid/pull/5545) 및 [#5556](https://github.com/tiann/iDroid/pull/5556)의 커널 변경 및 호스트 테스트를 이식했습니다. iOS 설정의 Apple 계정 인증 실패 [#2377](https://github.com/tiann/iDroid/issues/2377)는 별개의 미해결 문제입니다. 로그인 성공이나 Apple 기기 인증을 제공하지 않습니다.
+- 설치: 최종 배포용 서명이 같은 0.2 APK 사용자용입니다. 첫 0.1 또는 GitHub 빌드 임시 서명과 호환되지 않습니다. 앱을 삭제하거나 저장 데이터를 지우지 마세요.

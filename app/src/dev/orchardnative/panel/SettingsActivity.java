@@ -1235,13 +1235,17 @@ public final class SettingsActivity extends Activity {
                             R.drawable.ic_ui_home_controls, purple);
                 }
                 if (Build.VERSION.SDK_INT >= 30) {
+                    indexSetting(R.string.orchard_home_pill,
+                            "home bar swipe task switcher 홈바 홈 바 최근 앱 제스처", Page.CONTROLS,
+                            R.drawable.ic_ui_home_controls, purple);
                     indexSetting(R.string.settings_nav_bar,
                             "navigation bar gesture 导航栏 手势 返回", Page.CONTROLS,
                             R.drawable.ic_ui_home_controls, purple);
                     indexSetting(R.string.settings_status_room,
                             "status bar room gesture top 状态栏 顶部 留白 手势", Page.CONTROLS,
                             R.drawable.ic_ui_home_controls, purple);
-                    if (!getSharedPreferences("panel", MODE_PRIVATE).getBoolean(MainActivity.NAV_BAR, false)) {
+                    if (!getSharedPreferences("panel", MODE_PRIVATE).getBoolean(MainActivity.NAV_BAR, false)
+                            && !getSharedPreferences("panel", MODE_PRIVATE).getBoolean(GuestHomeBar.PREF, true)) {
                         indexSetting(R.string.settings_bottom_room,
                                 "bottom gesture room home bar 底部 手势 留白", Page.CONTROLS,
                                 R.drawable.ic_ui_home_controls, purple);
@@ -2309,6 +2313,13 @@ public final class SettingsActivity extends Activity {
         }
         if (current == Device.PHONE && android.os.Build.VERSION.SDK_INT >= 30) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
+            boolean strip = prefs.getBoolean(GuestHomeBar.PREF, true);
+            ui.switchRow(g, getString(R.string.orchard_home_pill),
+                    getString(R.string.orchard_home_pill_detail), strip,
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(GuestHomeBar.PREF, checked).apply();
+                        button.post(this::render);
+                    });
             boolean on = prefs.getBoolean(MainActivity.NAV_BAR, false);
             ui.switchRow(g, getString(R.string.settings_nav_bar),
                     getString(on ? R.string.settings_nav_bar_on : R.string.settings_nav_bar_off), on,
@@ -2323,7 +2334,7 @@ public final class SettingsActivity extends Activity {
                         prefs.edit().putBoolean(MainActivity.STATUS_ROOM, checked).apply();
                         button.post(this::render);
                     });
-            if (!on) {
+            if (!on && !strip) {
                 boolean bottomRoom = prefs.getBoolean(MainActivity.BOTTOM_ROOM, false);
                 ui.switchRow(g, getString(R.string.settings_bottom_room),
                         getString(bottomRoom ? R.string.settings_bottom_room_on : R.string.settings_bottom_room_off),

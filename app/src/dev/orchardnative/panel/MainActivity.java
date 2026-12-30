@@ -51,6 +51,15 @@ public class MainActivity extends Activity {
     private PanelView panel;
     private int appliedThemeMode = ThemePrefs.SYSTEM;
     private GuestQuickActions quickActions;
+    private GuestHomeBar guestHomeBar;
+    private void syncGuestHomeBar(boolean small) {
+        if (guestHomeBar == null) return;
+        boolean show = !small && getSharedPreferences("panel", MODE_PRIVATE)
+                .getBoolean(GuestHomeBar.PREF, true);
+        if (!show) guestHomeBar.cancel();
+        guestHomeBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        getWindow().getDecorView().requestApplyInsets();
+    }
     private PerformanceOverlay performance;
     private HomeReady homeReady;
     private OrientationLockSync orientationLock;
@@ -992,9 +1001,16 @@ public class MainActivity extends Activity {
     /** The panel in a container padded by the navigation bar or gesture room strips. */
     @android.annotation.TargetApi(30)
     private View aboveNavigationBar(PanelView panel) {
-        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setMotionEventSplittingEnabled(false);
         root.setBackgroundColor(0xff000000);
-        root.addView(panel);
+        root.addView(panel, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        if (phone) {
+            guestHomeBar = new GuestHomeBar(this, panel);
+            root.addView(guestHomeBar, new android.widget.LinearLayout.LayoutParams(-1, -2));
+            syncGuestHomeBar(isInPictureInPictureMode());
+        }
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             float density = getResources().getDisplayMetrics().density;
             android.graphics.Insets nav = keepsNavigationBar()
@@ -1006,7 +1022,11 @@ public class MainActivity extends Activity {
                 if (top > 0) top += Math.round(4 * density);
             }
             int bottom = nav.bottom;
-            if (bottom == 0 && leavesRoomAtBottom()) {
+            if (guestHomeBar != null && guestHomeBar.getVisibility() == View.VISIBLE) {
+                int mandatory = insets.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom;
+                int navFloor = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                bottom = HomeBarGesture.gap(Math.max(bottom, navFloor), mandatory, Math.round(24 * density));
+            } else if (bottom == 0 && leavesRoomAtBottom()) {
                 int mandatory = insets.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom;
                 int cap = Math.round(24 * density);
                 bottom = mandatory > 0 ? Math.min(mandatory, cap) : Math.round(16 * density);
@@ -1326,6 +1346,7 @@ public class MainActivity extends Activity {
         syncMic(!small && resumed && hasWindowFocus());
         bluetooth.focus(resumed && hasWindowFocus() && !small);
         if (panel == null) return;
+        syncGuestHomeBar(small);
         if (quickActions != null) quickActions.setActive(resumed && !small);
         // The panel and audio stay connected until onStop. Release capture while minimized.
         if (small) {
@@ -1435,6 +1456,7 @@ public class MainActivity extends Activity {
         bluetooth.focus(hasWindowFocus() && !isInPictureInPictureMode());
         syncGuestDisplay();
         syncDisplayRefreshRate();
+        syncGuestHomeBar(isInPictureInPictureMode());
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         syncMic(hasWindowFocus() && !isInPictureInPictureMode());
         if (mac && panel != null) panel.reloadMacPrefs();
@@ -1487,6 +1509,7 @@ public class MainActivity extends Activity {
         if (decor != null) decor.removeCallbacks(reapplyImmersive);
         if (mic != null) mic.focus(false);
         pendingQuickActions = false;
+        if (guestHomeBar != null) guestHomeBar.cancel();
         if (quickActions != null) quickActions.setActive(false);
         super.onPause();
     }
@@ -1503,6 +1526,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && guestHomeBar != null) guestHomeBar.cancel();
         View decor = getWindow().peekDecorView();
         syncMic(resumed && hasFocus && !isInPictureInPictureMode());
         bluetooth.focus(resumed && hasFocus && !isInPictureInPictureMode());

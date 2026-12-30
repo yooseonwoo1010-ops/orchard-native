@@ -47,4 +47,8 @@
     <string name="companion_pip_failed">Picture-in-picture is unavailable. Check the Android permission for iDroid.</string>
     <string name="companion_alarms">Sync new Apple Watch alarms</string>
     <string name="companion_alarms_detail">Restart both systems and open both alarm lists. While connected, new one-time alarms sync time, switches and deletions. Stopping one during the first minute can stop both. Snooze stays local. Both may still ring after a disconnect.</string>
+    <string name="orchard_home_pill">Always show iOS Home bar</string>
+    <string name="orchard_home_pill_detail">Tap the bar or swipe up to go Home. Hold for the app switcher. The gear opens Orchard Native settings. A separate space below is reserved for Android.</string>
+    <string name="orchard_home_action">iOS Home. Hold for app switcher.</string>
+    <string name="orchard_open_settings">Orchard Native settings</string>
 </resources>
