@@ -37,14 +37,32 @@ adb shell am start -W -n "$pkg/.MainActivity" -a android.intent.action.MAIN -c a
 sleep 5
 adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' || true
 adb logcat -b crash -d | tail -50
+# Dismiss the first-run Android immersive-mode tutorial on this clean AVD.
+# These coordinates address only the tip or the top of the welcome screen.
+adb shell input tap 925 500
+sleep 1
+adb shell input tap 450 886
+sleep 2
 adb exec-out screencap -p > setup.png
+# Make the system picker scrollable rather than trying to scroll a static page.
+adb shell wm size 1080x1450
+sleep 3
 adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
 for i in 1 2 3; do
-  adb shell input swipe 470 1640 470 540 750
-  adb shell input swipe 470 540 470 1640 750
+  adb shell input swipe 470 1110 470 450 750
+  adb shell input swipe 470 450 470 1110 750
 done
 adb shell dumpsys gfxinfo "$pkg" framestats > android-frame-stats.txt
 grep -E 'Total frames|Janky frames|percentile|HISTOGRAM' android-frame-stats.txt | head -6 | cut -c1-145 || true
 adb shell pidof "$pkg"
+adb shell wm size 1080x2316
+sleep 3
+# Select iOS and open the local hardware check, never the firmware step.
+adb shell input tap 450 886
+sleep 2
+adb shell input tap 870 2140
+sleep 3
 adb exec-out screencap -p > setup-after.png
+adb logcat -b crash -d | tail -25
+grep -Eq 'Total frames rendered: [1-9]' android-frame-stats.txt
 adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
