@@ -7,8 +7,20 @@ def cmd(*args):
     return subprocess.check_output(['adb','shell',*args],timeout=35).decode().strip()
 assert cmd('getprop','ro.kernel.qemu')=='1', 'AVD required'
 def ui():
-    cmd('uiautomator','dump','/sdcard/phone-ui.xml')
-    return list(ET.fromstring(cmd('cat','/sdcard/phone-ui.xml')).iter('node'))
+    for _ in range(4):
+        try:
+            cmd('uiautomator','dump','/sdcard/phone-ui.xml')
+            nodes=list(ET.fromstring(cmd('cat','/sdcard/phone-ui.xml')).iter('node'))
+            if any("Pixel Launcher" in n.get('text','') and "responding" in n.get('text','') for n in nodes):
+                # The system launcher can stall while this disposable AVD is cold.
+                wait=next(n for n in nodes if n.get('text')=='Wait' and n.get('package')=='android')
+                cmd('input','tap',*point(wait))
+                time.sleep(3)
+                continue
+            return nodes
+        except (ET.ParseError,subprocess.CalledProcessError):
+            time.sleep(2)
+    raise RuntimeError('emulator did not settle')
 def pick(nodes,label):
     for node in nodes:
         if node.get('package')==app and label in [node.get('text'),node.get('content-desc')]:
@@ -17,8 +29,7 @@ def pick(nodes,label):
 def point(node):
     l,t,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
     return str((l+r)//2),str((t+b)//2)
-# Increase the height for a visible bottom microphone test row on a fresh emulator.
-cmd('wm','size','1080x3000')
+# The physical profile under test has no Apple firmware and no connections to real phones.
 time.sleep(2)
 nodes=ui()
 assert pick(nodes,'Call via SIM').get('enabled')=='false'
@@ -89,21 +100,30 @@ with open('home.png','wb') as f:
 tap('Android apps')
 assert any('com.android.settings' in n.get('text','') or 'com.google.android.' in n.get('text','') for n in ui())
 print('Launcher drawer populated.')
+cmd('input','keyevent','4')
+time.sleep(.7)
 home()
 tap('Default home app')
 active('com.android.settings')
 home()
 tap('Orchard settings')
 active('.SettingsActivity')
-# Settings pages vary according to first-run device; no firmware installs.
-nodes=ui()
-if any(n.get('text')=='Display and graphics' for n in nodes):
-    tap('Display and graphics')
-    labels=[n.get('text') for n in ui()]
-    if 'Apply Turbo 120' in labels:
-        tap('Apply Turbo 120')
-        tap('Restore pre-Turbo settings')
-        print('Reversible Turbo 120 preset tested.')
+# The device selection file belongs only to this fake phone, never a user device.
+tap('Display and graphics')
+tap('Apply Turbo 120')
+time.sleep(1)
+pick(ui(),'Restore pre-Turbo settings')
+def pref(which):
+    return cmd('run-as',app,'cat','shared_prefs/'+which+'.xml')
+assert 'HZ120' in pref('panel')
+fast=pref('phone-display')
+assert 'value="346"' in fast and 'orchard_fast_touch' in fast
+with open('turbo.png','wb') as f:
+    subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
+tap('Restore pre-Turbo settings')
+assert 'HZ120' not in pref('panel')
+assert 'value="346"' not in pref('phone-display')
+print('Reversible Turbo 120 preset tested on an iPhone-selected first run.')
 home()
 tap('Phone')
 active('.PhoneActivity')

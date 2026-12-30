@@ -34,11 +34,24 @@ adb shell wm density 420
 adb install test.apk
 pkg=dev.orchardnative.panel
 if [[ "${1:-}" = phone || "${1:-}" = home-phone ]]; then
+  if [[ "$1" = home-phone ]]; then
+    # Clean disposable emulator only. Start on the phone layout without fetching firmware.
+    test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+    sleep 8
+    adb shell "run-as $pkg sh -c 'mkdir -p files; echo iPhone14,7 > files/device'"
+    adb shell am force-stop "$pkg"
+  fi
   adb shell am start -W -n "$pkg/.PhoneActivity"
   sleep 3
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg/.PhoneActivity"
   adb exec-out screencap -p > phone.png
-  if [[ "$1" = home-phone ]]; then python3 tests/orchard/home_phone_avd.py; else python3 tests/orchard/phone_avd.py; fi
+  if [[ "$1" = home-phone ]]; then
+    python3 -u tests/orchard/home_phone_avd.py || {
+      adb exec-out screencap -p > failure.png
+      adb logcat -b crash -d | tail -30
+      exit 1
+    }
+  else python3 tests/orchard/phone_avd.py; fi
   adb logcat -b crash -d | tail -25
   exit 0
 fi
