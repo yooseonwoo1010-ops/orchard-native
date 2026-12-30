@@ -41,3 +41,10 @@ macOS 설치, GPU 및 DeX, 카메라, 소리, 60+ FPS는 실제 기기에서 별
 공식 원본 앱(포크 아님): https://github.com/tiann/iDroid/releases/latest
 공식 기기 조건(ARM64 LSE, 커널, GPU 등): https://idroid.run/devices/
 공식 macOS(실험 단계) 기능 설명: https://idroid.run/docs/macos/
+
+### 0.2.0 S22 Ultra 성능 프로필
+- Snapdragon 8 Gen 1(SM8450) Galaxy S22 Ultra(SM-S908 계열)만 자동 감지합니다. Exynos/Xclipse 모델에는 적용하지 않습니다.
+- 자동 드라이버 선택 시 Turnip 우선, 그래픽 설정 기본 목표 120Hz, iPhone 렌더링 2배율(기존 3배율 대비 4/9 픽셀), 성능 오버레이 기본 표시. 사용자 지정 설정은 우선 적용됩니다.
+- 디스플레이 및 그래픽의 '120Hz 목표 적용' 항목은 Turnip 안전 모드, 2배율, 목표 120Hz 및 측정 FPS 오버레이를 한 번에 적용합니다. 다음 게스트 부팅부터 적용됩니다.
+- 안드로이드 디스플레이, Vulkan 지원, 드라이버 안정성, 절전 모드, GPU 처리 속도 및 발열에 따른 제한은 유지됩니다. 120Hz 요청은 실제 120FPS 보장이 아닙니다.
+- 기존 0.1.0 첫 APK는 일회용 서명키로 서명되었습니다. 새 버전과 서명 호환이 되지 않으므로 기존 앱과 데이터를 임의 삭제하지 마세요.

@@ -2106,13 +2106,28 @@ public final class SettingsActivity extends Activity {
                     });
         }
         Device current = Device.current(this);
+        if (PerformanceProfile.s22Ultra()) {
+            LinearLayout preset = group(getString(R.string.orchard_s22_profile));
+            ui.row(preset, getString(R.string.orchard_s22_apply),
+                    getString(R.string.orchard_s22_detail), 0, v -> {
+                        Gpu.DriverMode.TURNIP.save(this);
+                        Gpu.TurnipMode.SAFE.save(this);
+                        Gpu.RefreshMode.HZ120.save(this);
+                        PerformanceOverlay.setEnabled(this, true);
+                        getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE).edit()
+                                .putInt(PhoneDisplay.SCALE, 2).apply();
+                        android.widget.Toast.makeText(this, R.string.display_next_boot,
+                                android.widget.Toast.LENGTH_LONG).show();
+                        render();
+                    });
+        }
         TextView phoneZoomDetail = null;
         PhoneDisplay phoneDisplay = null;
         LinearLayout g;
         if (Device.current(this) == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE);
             PhoneDisplay display = Device.phoneDisplay(this, prefs.getInt(PhoneDisplay.WIDTH, 390),
-                    prefs.getInt(PhoneDisplay.SCALE, 3));
+                    prefs.getInt(PhoneDisplay.SCALE, PerformanceProfile.phoneQuality()));
             phoneDisplay = display;
             LinearLayout screen = group(getString(R.string.phone_display));
             phoneZoomDetail = row(screen, getString(R.string.phone_zoom), pointsLabel(display.requestedWidth, display),

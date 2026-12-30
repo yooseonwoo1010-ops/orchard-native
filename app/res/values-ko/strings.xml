@@ -461,4 +461,7 @@
     <string name="orchard_refresh_90_detail">GPU와 화면이 지원할 때 최대 90Hz 요청</string>
     <string name="orchard_upstream">원본 프로젝트 업데이트</string>
     <string name="orchard_upstream_detail">iDroid 공식 APK는 별도 앱이며 Orchard Native를 업데이트하지 않습니다.</string>
+    <string name="orchard_s22_profile">갤럭시 S22 Ultra 성능</string>
+    <string name="orchard_s22_apply">120Hz 목표 적용</string>
+    <string name="orchard_s22_detail">Turnip 안전 모드, iPhone 2배율 렌더링, 실제 FPS 표시. 게스트 재시작 후 적용되며 실제 FPS는 달라질 수 있습니다.</string>
 </resources>

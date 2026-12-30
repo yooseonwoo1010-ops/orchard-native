@@ -501,6 +501,18 @@ public class GpuDriverTest {
 
     public static void main(String[] args) throws Exception {
         checkDriverPolicy();
+        if (!PerformanceProfile.s22Ultra("SM-S908N", "SM8450")
+                || !PerformanceProfile.s22Ultra("SM-S908U1", "sm8450")
+                || PerformanceProfile.s22Ultra("SM-S908B", "S5E9925")
+                || PerformanceProfile.s22Ultra("SM-S918N", "SM8450")
+                || PerformanceProfile.s22Ultra(null, null)
+                || PerformanceProfile.phoneQuality(true) != 2
+                || PerformanceProfile.phoneQuality(false) != 3)
+            throw new AssertionError("S22 Ultra profile must only target Snapdragon S22 Ultra");
+        PhoneDisplay fast = new PhoneDisplay(390, PerformanceProfile.phoneQuality(true));
+        PhoneDisplay sharp = new PhoneDisplay(390, PerformanceProfile.phoneQuality(false));
+        if (fast.width * fast.height * 9 != sharp.width * sharp.height * 4)
+            throw new AssertionError("2x profile must reduce rendered pixels to 4/9 of 3x");
         checkProbeMessages();
         checkAttempts();
         checkCachedDriver("none");

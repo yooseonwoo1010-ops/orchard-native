@@ -506,4 +506,7 @@
     <string name="orchard_refresh_90_detail">Up to 90 Hz where GPU and screen support it</string>
     <string name="orchard_upstream">Upstream releases</string>
     <string name="orchard_upstream_detail">Official iDroid APK is separate and cannot update Orchard Native</string>
+    <string name="orchard_s22_profile">Galaxy S22 Ultra performance</string>
+    <string name="orchard_s22_apply">Apply 120 Hz target</string>
+    <string name="orchard_s22_detail">Turnip Safe, 2x phone rendering and measured FPS overlay. Restart the guest to apply; actual FPS varies.</string>
 </resources>

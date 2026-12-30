@@ -99,7 +99,7 @@ final class Gpu {
     private static boolean prefersTurnipSoc() {
         if (android.os.Build.VERSION.SDK_INT < 31) return false;
         String soc = android.os.Build.SOC_MODEL;
-        return "SM6475".equalsIgnoreCase(soc);
+        return "SM6475".equalsIgnoreCase(soc) || PerformanceProfile.s22Ultra();
     }
 
     /**
@@ -871,7 +871,8 @@ final class Gpu {
 
         static RefreshMode current(Context c) {
             String saved = WatchSettings.string(c, PREF, null);
-            if (saved == null) return WatchSettings.flag(c, LEGACY_CAP_60, false) ? HZ60 : AUTO;
+            if (saved == null) return WatchSettings.flag(c, LEGACY_CAP_60, false) ? HZ60
+                    : PerformanceProfile.s22Ultra() ? HZ120 : AUTO;
             try { return valueOf(saved); }
             catch (IllegalArgumentException e) { return AUTO; }
         }

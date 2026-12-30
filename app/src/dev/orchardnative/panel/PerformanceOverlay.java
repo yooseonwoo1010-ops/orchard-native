@@ -34,6 +34,7 @@ import java.util.Locale;
 final class PerformanceOverlay extends TextView {
     private static final long SAMPLE_MS = 1000;
     private static final String FILE = "perf-overlay";
+    private static final String DISABLED = "perf-overlay-disabled";
 
     static final class Sample {
         final boolean valid;
@@ -118,13 +119,22 @@ final class PerformanceOverlay extends TextView {
     }
 
     static boolean enabled(Context context) {
-        return new File(context.getFilesDir(), FILE).exists();
+        File dir = context.getFilesDir();
+        return new File(dir, FILE).exists()
+                || (PerformanceProfile.s22Ultra() && !new File(dir, DISABLED).exists());
     }
 
     static void setEnabled(Context context, boolean enabled) {
         File file = new File(context.getFilesDir(), FILE);
         try {
-            if (enabled) file.createNewFile(); else file.delete();
+            File disabled = new File(context.getFilesDir(), DISABLED);
+            if (enabled) {
+                file.createNewFile();
+                disabled.delete();
+            } else {
+                disabled.createNewFile();
+                file.delete();
+            }
         } catch (IOException e) {
             android.util.Log.w("iDroid", "cannot keep the performance overlay setting", e);
         }

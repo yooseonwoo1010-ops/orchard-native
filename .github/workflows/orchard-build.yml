@@ -311,7 +311,7 @@ jobs:
       - name: APK
         id: apk
         run: |
-          VERSION_NAME=0.1.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
+          VERSION_NAME=0.2.0 VERSION_CODE="$GITHUB_RUN_NUMBER" scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
           if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
           unzip -p build/apk/idroid.apk assets/airplay/H264H7.videoencoder |
@@ -332,7 +332,7 @@ jobs:
               { echo "::error::APK has no $asset"; exit 1; }
           done
           echo "version=$(sed -n 's/^build-apk.sh: version \([^ ]*\) .*/\1/p' build/apk.log)" >> "$GITHUB_OUTPUT"
-          NAME=OrchardNative-0.1.0-build-${GITHUB_RUN_NUMBER}
+          NAME=OrchardNative-0.2.0-build-${GITHUB_RUN_NUMBER}
           mkdir -p out && cp build/apk/idroid.apk "out/$NAME.apk"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
           "$APKSIGNER" verify --verbose --print-certs "out/$NAME.apk" | tee out/signature.txt
