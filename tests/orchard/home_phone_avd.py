@@ -40,8 +40,10 @@ print('Empty dial disabled, keypad and microphone test found.')
 print('Initial route:',[n.get('text') for n in nodes if n.get('text','').startswith('Internet')])
 # Only the disposable emulator network changes; never place any calls.
 cmd('svc','wifi','disable')
-time.sleep(4)
-nodes=ui()
+for _ in range(8):
+    time.sleep(2)
+    nodes=ui()
+    if any('Mobile data' in n.get('text','') for n in nodes): break
 print('After virtual Wi-Fi off:',[n.get('text') for n in nodes if n.get('text','').startswith('Internet')])
 assert any('Mobile data' in n.get('text','') for n in nodes)
 with open('phone-cellular.png','wb') as f:

@@ -7,7 +7,7 @@
     <string name="orchard_turbo_help">346pt × 2배율로 그려 부하를 줄이고 저지연 모드와 FPS 표시를 켭니다. 120Hz는 목표이며 일부 앱은 60fps로 동작합니다.</string>
     <string name="orchard_turbo_undo">터보 적용 전 설정 복원</string>
     <string name="orchard_restart">모든 인스턴스를 끄고 다시 열면 적용됩니다.</string>
-    <string name="orchard_stats">스크롤하면서 Present를 확인하세요. GPU 화면 표시 시각이 잡히지 않으면 --로 표시됩니다. Deliv는 전달된 프레임, Mode는 화면 주사율입니다.</string>
+    <string name="orchard_stats">Present는 표시 시각이 확인된 GPU 프레임 수입니다. Avg10은 연속 10회 평균, In p95는 터치가 안드로이드 전달 대기열에 들어가기까지 걸린 시간의 95백분위입니다. 화면이 반응하기까지의 전체 시간은 아닙니다. Save는 절전, Heat는 발열 제한입니다. --는 측정값이 없다는 뜻입니다.</string>
     <string name="orchard_guest_dial_tip">길게 눌러 iOS에서 복사한 번호 가져오기</string>
     <string name="orchard_guest_dial">번호 가져오기</string>
     <string name="orchard_guest_dial_confirm">iOS에서 복사한 번호를 한 번만 읽어 키패드에 채울까요? Android 클립보드에 저장하지 않으며 자동으로 전화하지 않습니다.</string>

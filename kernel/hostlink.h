@@ -96,6 +96,8 @@
 //   hardware cursor layer opt-in: u32 'IDCU', u32 enable (1: send 'IDCB'/'IDCP' cursor
 //     packets to this client, 0: omit them), then zeros. Clients that never send 'IDCU'
 //     do not receive cursor packets;
+//   phone scan rate: u32 'IDHZ', u32 90 or 120 (0: stock cap), then zeros. Local foreground
+//   software fallback only. Older hosts skip this optional 20-byte request.
 //   display colour opt-in: u32 'IDCO', u32 enable (1: send 'IDCX', 0: omit), then zeros.
 // All little-endian. The process whose framebuffer or digitizer client comes first
 // (backboardd) serves the socket.
@@ -278,7 +280,7 @@ void gamepad_motor(unsigned slot, uint32_t report);
 
 // The picture: what the framebuffer shows now, BGRA8 or RGBA16F rows. The link
 // reads it between lock and unlock (lock: false if there is none), when it is told the
-// picture changed and has a client to send it to: at most kMaxFps times a second, and
+// picture changed and has a client to send it to: at most the negotiated scanout rate, and
 // not at all if what it reads is what it sent last.
 struct Picture {
   const uint8_t* pixels;
@@ -287,7 +289,26 @@ struct Picture {
   bool rgba16f;
   bool bgr10xr = false;  // 10-bit extended-range BGR in 32 bits (MTLPixelFormatBGR10_XR)
 };
-inline constexpr int kMaxFps = 60;
+inline constexpr int kMaxFps = 60; // unchanged for older clients, remote viewers and ordinary sessions
+// High-rate software fallback is per-client, never a global throttle for the Vulkan swapchain.
+// Back off when scan + socket delivery cannot fit, then probe again after a quiet interval.
+struct ScanBudget {
+  uint64_t cool_until = 0;
+  unsigned heavy = 0;
+  int choose(uint64_t now, int guest, uint32_t opt_in, bool active) const {
+    int cap = (active && now >= cool_until && (opt_in == 90 || opt_in == 120)) ? int(opt_in) : kMaxFps;
+    return guest > 0 && guest < cap ? guest : cap;
+  }
+  void cost(uint64_t start, uint64_t end, int fps) {
+    if (fps <= kMaxFps || end < start) { heavy = 0; return; }
+    if (end - start <= 900000ULL / unsigned(fps)) {
+      if (heavy) --heavy;
+    } else if (++heavy >= 4) {
+      cool_until = end + 3'000'000ULL;
+      heavy = 0;
+    }
+  }
+};
 // Nominal-deadline scanout pacer: advances `next_scan_us` by the full refresh period while
 // allowing bounded early delivery (period / 10) for VSync jitter. Steady refresh-rate swaps
 // do not phase-beat against the throttle, idle gaps reset the deadline without accumulating

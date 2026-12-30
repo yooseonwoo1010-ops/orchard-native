@@ -92,6 +92,7 @@ struct KeyboardOutput {
 KeyboardOutput g_keyboard_leds[kKeyboards];
 constexpr uint32_t kWheelMagic = 0x52434449;  // 'IDCR'
 constexpr uint32_t kTimeMagic = 0x4d544449;   // 'IDTM'
+constexpr uint32_t kRateHintMagic = 0x5a484449;  // 'IDHZ', fixed 20-byte input
 constexpr uint32_t kTimeSampleMagic = 0x53544449;  // 'IDTS'
 constexpr uint32_t kNoPicturesMagic = 0x504e4449;  // 'IDNP'
 constexpr uint32_t kCursorOptInMagic = 0x55434449;  // 'IDCU'
@@ -180,6 +181,7 @@ struct PanelClient {
   bool sample_clock = false;  // a client on another clock asked for a time sample
   bool host_shown = true;  // it takes the pictures the GPU's host shows itself too (under g_lock)
   bool wants_cursor = false;  // opted into 'IDCB'/'IDCP' via 'IDCU' (under g_lock)
+  uint32_t fast_scan = 0;  // requested by foreground phone client only, g_lock
   bool wants_color = false;  // opted into 'IDCX' via 'IDCO' (under g_lock)
   bool counted_visible = false;  // persistent display panel registered via IDCU/IDCO (under g_lock)
 };
@@ -257,6 +259,12 @@ void* touch_main(void* arg) {
       memcpy(&in.x, &w[2], 4);
       memcpy(&in.y, &w[3], 4);
       in.time_ns = at;
+    } else if (magic == kRateHintMagic) {
+      pthread_mutex_lock(&g_lock);
+      client->fast_scan = w[0] == 90 || w[0] == 120 ? w[0] : 0;
+      pthread_cond_broadcast(&g_cond);
+      pthread_mutex_unlock(&g_lock);
+      continue;
     } else if (magic == kTimeSampleMagic) {
       pthread_mutex_lock(&g_lock);
       client->sample_clock = true;
@@ -609,6 +617,11 @@ void* serve_client(void* arg) {
   std::vector<uint8_t> out;
   uint64_t sent_hash = 0;
   ScanPacer pacer;
+  ScanBudget budget;
+  sockaddr_storage transport{};
+  socklen_t transport_len = sizeof transport;
+  const bool local_app = getsockname(fd, reinterpret_cast<sockaddr*>(&transport), &transport_len) == 0
+                         && transport.ss_family == AF_UNIX;
   int sent_power = -1;
   uint32_t sent_brightness = 0;
   auto changed_led = [&]() {
@@ -660,7 +673,8 @@ void* serve_client(void* arg) {
         continue;
       }
       const uint64_t now = now_us();
-      const int cap_fps = g_refresh_hz > 0 && g_refresh_hz < kMaxFps ? g_refresh_hz : kMaxFps;
+      const int cap_fps = budget.choose(now, g_refresh_hz, client.fast_scan,
+                                        local_app && g_power && !client.host_shown && client.wants_color);
       const uint64_t rem_us = pacer.wait_us(now, cap_fps);
       if (rem_us > 0) {
         struct timespec until;
@@ -765,7 +779,8 @@ void* serve_client(void* arg) {
         break;
       continue;
     }
-    pacer.note_scan(now_us(), scan_cap_fps);
+    const uint64_t scan_start = now_us();
+    pacer.note_scan(scan_start, scan_cap_fps);
     uint32_t w = 0, h = 0;
     uint64_t hash = scan(&out, &w, &h);
     if (!hash || hash == sent_hash) continue;  // nothing to show, or the same picture again
@@ -775,6 +790,7 @@ void* serve_client(void* arg) {
     hdr[2] = h;
     hdr[3] = seen;
     if (!write_all(fd, hdr, sizeof hdr) || !write_all(fd, out.data(), out.size())) break;
+    if (scan_cap_fps > kMaxFps) budget.cost(scan_start, now_us(), scan_cap_fps);
   }
   shutdown(fd, SHUT_RDWR);
   pthread_join(reader, nullptr);

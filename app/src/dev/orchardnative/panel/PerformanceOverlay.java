@@ -83,6 +83,8 @@ final class PerformanceOverlay extends TextView {
     private boolean wasConnected;
     private long sampledAt, displayFrames, linkFrames, presentFrames;
     private String present = "--";
+    private final PhoneStats.Average recent = new PhoneStats.Average();
+    private String extra = "";
     private String path, driver;
 
     private final Runnable sample = new Runnable() {
@@ -174,6 +176,9 @@ final class PerformanceOverlay extends TextView {
         sampledAt = SystemClock.elapsedRealtimeNanos();
         presentFrames = DisplayLink.presented();
         present = "--";
+        recent.clear();
+        panel.takeTouchP95();
+        extra = "";
         displayFrames = displays;
         linkFrames = state.linkFrames;
         wasConnected = state.connected;
@@ -198,6 +203,14 @@ final class PerformanceOverlay extends TextView {
         present = presentation(presentFrames, currentPresent, now - sampledAt,
                 s.valid && !s.mixed && state.connected && state.panelOn
                 && s.path != null && s.path.startsWith("GPU"));
+        if (panel.showsInput()) {
+            int avg = recent.push(currentPresent - presentFrames, now - sampledAt, !"--".equals(present));
+            int p95 = panel.takeTouchP95();
+            String hint = panel.rateReason();
+            extra = "\nAvg10 " + (avg < 0 ? "--" : avg) + " | In p95 "
+                    + (p95 < 0 ? "--" : p95 > 250 ? ">250ms" : p95 + "ms")
+                    + (hint.isEmpty() ? "" : " | " + hint);
+        }
         presentFrames = currentPresent;
         sampledAt = now;
         displayFrames = displays;
@@ -249,7 +262,7 @@ final class PerformanceOverlay extends TextView {
     }
 
     private void renderSample(Sample s, PanelView.PerformanceSnapshot state) {
-        setText(formatFirstLine(s, modeHz()) + "\n" + secondLine(state));
+        setText(formatFirstLine(s, modeHz()) + "\n" + secondLine(state) + extra);
     }
 
     private String secondLine(PanelView.PerformanceSnapshot state) {

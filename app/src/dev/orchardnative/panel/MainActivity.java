@@ -184,6 +184,8 @@ public class MainActivity extends Activity {
         float liveHz = d.getRefreshRate();
         if (!(modeHz > 0f || liveHz > 0f)) return;
         int displayId = d.getDisplayId();
+        if (panel != null && phone && Build.VERSION.SDK_INT >= 29)
+            panel.phoneThermal(isThermallyThrottled());
         boolean capped = isDisplayRateCapped();
         boolean unchanged = hasSyncedRefresh
                 && displayId == lastRefreshDisplayId

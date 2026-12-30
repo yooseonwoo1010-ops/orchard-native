@@ -100,6 +100,15 @@ final class PanelLink {
     private volatile HostSocket socket;
     private OutputStream output;
     private boolean firstTouch;
+    private int scanHint;  // foreground phone's optional software-link rate
+    private static final int RATE_HINT = 0x5a484449;  // IDHZ
+    synchronized void scanRate(int hint) {
+        int rate = hint == 90 || hint == 120 ? hint : 0;
+        if (rate == scanHint) return;
+        scanHint = rate;
+        if (running && socket != null)
+            packet(RATE_HINT).putInt(rate).putInt(0).putInt(0).putInt(0);
+    }
     private boolean ringer = true;  // guarded by this, like the outgoing queue
     private boolean ringerSet;      // true once ringer() has recorded the phone's mode
     final Keyboard keyboard = new Keyboard(this);
@@ -174,6 +183,14 @@ final class PanelLink {
      * A touch change that happened at `nanos` of the monotonic clock (a MotionEvent's time);
      * 0: now, as the server gets it.
      */
+    /** A real, single finger moving on the phone. Buttons, pen, trackpad, synthetic
+     * gestures and multi-finger events keep the lossless path. */
+    synchronized void drag(long nanos, int finger, float x, float y) {
+        if (!inputReady) return;
+        if (outgoing.size() == 0) notifyAll();
+        outgoing.drag(nanos, TOUCH, finger, MOVE, x, y);
+    }
+
     synchronized void touch(long nanos, int finger, int phase, float x, float y, boolean trackpad) {
         if (!inputReady) return;
         // iOS can miss the first orientation during startup. Without a fresh sample,
@@ -473,6 +490,7 @@ final class PanelLink {
                     if (DisplayLink.LOADED) packet(NO_PICTURES).putInt(1).putInt(0).putInt(0).putInt(0);
                     packet(CURSOR_OPT_IN).putInt(1).putInt(0).putInt(0).putInt(0);
                     packet(COLOR_OPT_IN).putInt(1).putInt(0).putInt(0).putInt(0);
+                    if (scanHint != 0) packet(RATE_HINT).putInt(scanHint).putInt(0).putInt(0).putInt(0);
                 }
                 sendRinger();
                 sensors.seedHostOrientation();

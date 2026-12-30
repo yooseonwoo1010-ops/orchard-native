@@ -71,6 +71,45 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
      */
     private volatile int requestedHz;
     private final boolean quickRim;
+    private final PhoneStats touchStats = new PhoneStats();
+    boolean showsInput() { return quickRim; }
+    int takeTouchP95() { return touchStats.takeP95(); }
+    String rateReason() { return saverOn ? "Save" : heatLimit ? "Heat" : ""; }
+    private volatile boolean heatLimit;
+    private int lastViewVote = -1;
+
+    // Pull back immediately on Android thermal pressure or loss of focus. Don't change
+    // Android's global display settings. This is restricted to the opt-in phone profile.
+    void phoneThermal(boolean limited) {
+        if (!quickRim || heatLimit == limited) return;
+        heatLimit = limited;
+        applyRateNow();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (quickRim && requestedHz > 0) applyRateNow();
+    }
+
+    private void phoneVote(int hz) {
+        if (!quickRim) return;
+        boolean active = isAttachedToWindow() && isShown() && hasWindowFocus() && panelOn
+                && getContext() instanceof Activity && !((Activity)getContext()).isInPictureInPictureMode();
+        int vote = active && !saverOn && !heatLimit && hz >= 90 ? Math.min(120, hz) : 0;
+        if (link != null) link.scanRate(vote);
+        if (vote == lastViewVote) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 35) setRequestedFrameRate(vote > 0 ? vote
+                    : View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT);
+            android.view.Surface surface = getHolder().getSurface();
+            if (Build.VERSION.SDK_INT >= 30 && surface != null && surface.isValid()) {
+                surface.setFrameRate(vote, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+                lastViewVote = vote;
+            }
+        } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException ignored) {
+            // The independent GPU layer and window mode requests still apply.
+        }
+    }
     private volatile boolean saverOn;  // saver as last applied; any thread
     // Battery saver changes, as Settings.Global's low_power: on, this panel's rate
     // requests cap at 60 Hz; off, they go back to the guest's own rate. The guest's
@@ -442,6 +481,8 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     @Override
     protected void onDetachedFromWindow() {
         if (remote != null) cancelTvRemote(true);
+        if (quickRim && link != null) link.scanRate(0);
+        lastViewVote = -1;
         cancelContacts(SystemClock.uptimeMillis() * 1000000L, true);
         if (phoneDisplayPrefs != null) {
             phoneDisplayPrefs.unregisterOnSharedPreferenceChangeListener(phoneDisplayChanged);
@@ -777,6 +818,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             hasExternal = externalHolder != null;
         }
         if (!hasExternal) {
+            lastViewVote = -1;
             DisplayLink.surface(this, holder.getSurface());
             color.setGpuBaked(DisplayLink.bakedColor(this));
             color.target(this);
@@ -1981,6 +2023,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
     private int effectiveHz(boolean saver) {
+        if (heatLimit) return Math.min(requestedHz, 60);
         if (!saver) return requestedHz;
         int hz = Math.round(Gpu.allowedRate(getContext(), true));
         if (hz < 10) hz = 60;
@@ -2004,8 +2047,14 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     /** Asks for `hz`: the layer's rate at once, the window's mode on the main thread. */
     private void applyRate(int hz) {
         if (hz <= 0) return;
-        DisplayLink.frameRate(this, hz);
+        if (!quickRim) DisplayLink.frameRate(this, hz);
         post(() -> {
+            if (quickRim) {
+                // onPower, focus and saver can race; never reapply an obsolete vote.
+                if (!isAttachedToWindow() || effectiveHz(saverOn) != hz) return;
+                phoneVote(hz);
+                DisplayLink.frameRate(this, hz);
+            }
             Display display = getDisplay();
             if (display == null || !(getContext() instanceof Activity)) return;
             Display.Mode now = display.getMode(), best = null;
@@ -2246,6 +2295,10 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     /** Maps each sample directly into this finger's portrait panel coordinates. */
     private void send(long nanos, int finger, int phase, float px, float py) {
+        send(nanos, finger, phase, px, py, false);
+    }
+
+    private void send(long nanos, int finger, int phase, float px, float py, boolean singleDrag) {
         float u, v;
         int q;
         synchronized (lock) {
@@ -2270,7 +2323,10 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             case 3:  slots.fingerX[finger] = v;      slots.fingerY[finger] = 1f - u; break;
             default: slots.fingerX[finger] = u;      slots.fingerY[finger] = v;      break;
         }
-        link.touch(nanos, finger, phase, slots.fingerX[finger], slots.fingerY[finger], touchMode != MacTouchMode.TOUCHSCREEN);
+        if (singleDrag && touchMode == MacTouchMode.TOUCHSCREEN && slots.alone(finger))
+            link.drag(nanos, finger, slots.fingerX[finger], slots.fingerY[finger]);
+        else link.touch(nanos, finger, phase, slots.fingerX[finger], slots.fingerY[finger], touchMode != MacTouchMode.TOUCHSCREEN);
+        if (quickRim && phase != PanelLink.CANCEL) touchStats.note(nanos, System.nanoTime());
     }
 
     // ---- Android's back ----
@@ -2968,6 +3024,11 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             return true;
         }
         if (zoomButton != null && zoomTouch(e)) return true;
+        if (quickRim && !saverOn && action == MotionEvent.ACTION_MOVE) {
+            sendDirect(e);
+            trackScroll(e);
+            return true;
+        }
         trackScroll(e);
         if (menuBar != null && touchMode != MacTouchMode.TRACKPAD) {
             if (action == MotionEvent.ACTION_DOWN) {
@@ -3054,7 +3115,9 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
                         if (f < 0) continue;
                         float x = last ? e.getX(i) : e.getHistoricalX(i, h);
                         float y = last ? e.getY(i) : e.getHistoricalY(i, h);
-                        if (rim.move(f, x, y)) send(at, f, PanelLink.MOVE, x, y);
+                        if (rim.move(f, x, y)) send(at, f, PanelLink.MOVE, x, y,
+                                quickRim && !saverOn && e.getPointerCount() == 1
+                                && e.getToolType(i) == MotionEvent.TOOL_TYPE_FINGER);
                     }
                 }
                 break;
