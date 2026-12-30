@@ -18,7 +18,7 @@ if [ ! -f "$ANDROID_AVD_HOME/orchard_avd.ini" ]; then
 fi
 emulator -list-avds
 if [[ ! -w /dev/kvm && -e /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-emulator -avd orchard_avd -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -cores 2 -memory 4096 -camera-back none -camera-front none >/tmp/avd.log 2>&1 &
+emulator -avd orchard_avd -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -cores 2 -memory 6144 -camera-back none -camera-front none >/tmp/avd.log 2>&1 &
 emu=$!
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
 for i in {1..110}; do
@@ -37,12 +37,12 @@ adb shell am start -W -n "$pkg/.MainActivity" -a android.intent.action.MAIN -c a
 sleep 5
 adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' || true
 adb logcat -b crash -d | tail -50
-# Dismiss the first-run Android immersive-mode tutorial on this clean AVD.
-# These coordinates address only the tip or the top of the welcome screen.
-adb shell input tap 925 500
+# Close only the stock immersive tutorial. Do not tap any download.
+adb shell input tap 925 620
 sleep 1
-adb shell input tap 450 886
-sleep 2
+adb shell input tap 925 497
+sleep 1
+python3 tests/orchard/avd_ui.py select
 adb exec-out screencap -p > setup.png
 # Make the system picker scrollable rather than trying to scroll a static page.
 adb shell wm size 1080x1450
@@ -58,10 +58,7 @@ adb shell pidof "$pkg"
 adb shell wm size 1080x2316
 sleep 3
 # Select iOS and open the local hardware check, never the firmware step.
-adb shell input tap 450 886
-sleep 2
-adb shell input tap 870 2140
-sleep 3
+python3 tests/orchard/avd_ui.py check
 adb exec-out screencap -p > setup-after.png
 adb logcat -b crash -d | tail -25
 grep -Eq 'Total frames rendered: [1-9]' android-frame-stats.txt
